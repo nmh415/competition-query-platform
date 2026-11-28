@@ -13,14 +13,16 @@
     <nav aria-label="主导航"><a href="#list">赛事目录</a><a href="/admin">赛事管理</a></nav>
   </div></header>
   <main class="wrap directory">
-    <div class="directory-intro">
-      <div class="lookup"><h1>大学生竞赛查询</h1>
-        <form action="/" method="get" role="search"><label for="query">按比赛名称或简称查找</label>
-          <div class="lookup-input"><input id="query" name="q" type="search" placeholder="例如：数学建模、CMC" /><button type="submit">搜索</button></div>
-        </form>
-      </div>
-      <figure class="index-figure"><img src="demand-surface.png" width="900" height="500" alt="" /><figcaption>数学建模 · 双峰曲面示意</figcaption></figure>
-    </div>
+    <section class="lookup" aria-labelledby="lookup-title">
+      <h1 id="lookup-title">大学生竞赛查询</h1>
+      <form action="/" method="get" role="search">
+        <label for="query">按比赛名称或简称查找</label>
+        <div class="lookup-input">
+          <input id="query" name="q" type="search" placeholder="例如：数学建模、CMC" />
+          <button type="submit">搜索</button>
+        </div>
+      </form>
+    </section>
     <section id="list" class="directory-list" aria-labelledby="list-title"><div class="section-head">
       <h2 id="list-title">赛事目录</h2><span class="directory-count"></span></div>
       <div id="results"><p>运行项目中的“启动网站.cmd”后，<a href="http://127.0.0.1:8729/">打开本地赛事目录</a>。</p></div>

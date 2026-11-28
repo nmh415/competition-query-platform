@@ -140,17 +140,13 @@ footer { border-top: 1px solid var(--rule); justify-content: space-between; gap:
 }
 
 .directory { padding-bottom: 50px; }
-.directory-intro { display: grid; grid-template-columns: 1.4fr 1fr; margin: 28px 0 34px; background: var(--poster); color: #fffaf0; align-items: center; }
-.lookup { padding: clamp(24px, 4vw, 62px); }
-.lookup h1 { font-size: clamp(35px, 4.8vw, 68px); margin: 0 0 24px; }
+.lookup { margin: 28px 0 30px; padding: clamp(24px, 3.4vw, 42px); background: var(--poster); color: #fffaf0; }
+.lookup h1 { margin: 0 0 18px; font-size: clamp(35px, 4.2vw, 58px); }
 .lookup label { font-size: 15px; }
 .lookup-input { display: flex; margin-top: 7px; background: #fffdf7; padding: 4px; }
 .lookup-input input { font: 16px var(--sans); width: 100%; min-width: 0; border: 0; padding: 11px; color: var(--ink); background: transparent; }
 .lookup-input button { flex-shrink: 0; color: #fffaf0; background: #193775; border: 0; padding: 8px 22px; cursor: pointer; font: 600 15px var(--sans); }
 .lookup-input :focus-visible { outline: 3px solid #edb35e; outline-offset: 0; }
-.index-figure { margin: 14px 6% 14px 0; background-image: linear-gradient(90deg,#ffffff0c 1px,transparent 1px),linear-gradient(#ffffff0c 1px,transparent 1px); background-size: 22px 22px; }
-.index-figure img { display: block; width: 100%; height: auto; }
-.index-figure figcaption { color: #e0e8ff; }
 .directory-list .section-head { border-bottom: 2px solid var(--ink); padding: 0 0 12px; }
 .directory-count, .lookup-summary { font-size: 14px; color: var(--muted); }
 .lookup-summary, .no-results { padding: 12px 0; }
@@ -175,10 +171,8 @@ footer { border-top: 1px solid var(--rule); justify-content: space-between; gap:
 .time-pending { display: block; color: var(--blue); font-weight: 700; padding-block: 7px; }
 .timeline { row-gap: 20px; }
 @media (max-width: 650px) {
-  .directory-intro { grid-template-columns: 1fr; margin: 16px 0 22px; }
-  .index-figure { display: none; }
-  .lookup { padding: 26px 18px; }
-  .lookup h1 { margin-bottom: 19px; }
+  .lookup { margin: 16px 0 22px; padding: 22px 18px; }
+  .lookup h1 { margin-bottom: 16px; }
   .lookup-input button { padding-inline: 16px; }
   .directory-row { grid-template-columns: 56px minmax(0,1fr); gap: 12px; align-items:start; padding-block: 18px; }
   .directory-abbr { min-height: 53px; font-size: 15px; }
