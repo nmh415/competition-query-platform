@@ -1,0 +1,10 @@
+/data/
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite*-[jsw]*
+*.db-*
+.env
+.env.*
+__pycache__/
+*.py[cod]

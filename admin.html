@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>赛事编辑 · 竞赛手册</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="wrap header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i></span>竞赛手册</a>
+    <nav aria-label="管理页操作"><a href="/" target="_blank" rel="noopener">打开学生页 ↗</a><button id="logout" class="quiet" type="button" hidden>退出登录</button></nav>
+  </div></header>
+  <main class="wrap admin-main">
+    <div id="loading" role="status">正在读取管理页……</div>
+    <section class="auth-panel" id="auth" hidden>
+      <p class="event-line">竞赛手册 · 管理</p>
+      <h1 id="auth-title">管理员登录</h1>
+      <p id="auth-hint"></p>
+      <form id="auth-form">
+        <label>管理员密码<input type="password" name="password" required minlength="8" maxlength="128" autocomplete="current-password"></label>
+        <label id="confirm-label" hidden>再输入一次密码<input type="password" name="confirm" maxlength="128" autocomplete="new-password"></label>
+        <p class="form-error" id="auth-error" role="alert"></p>
+        <button class="save" id="authenticate">登录管理页</button>
+      </form>
+    </section>
+    <section id="manager" hidden>
+      <div class="editor-heading"><h1>管理赛事</h1><button class="save" type="button" id="new-event">新增比赛</button></div>
+      <div id="event-list"></div><p id="manager-status" role="status"></p>
+    </section>
+    <section id="editor" hidden>
+      <div class="editor-heading"><button class="quiet" type="button" id="back-list">← 赛事列表</button>
+        <h1 id="edit-title">赛事编辑</h1><p>保存后，学生刷新详情页就能看到新内容。</p></div>
+      <form id="event-form">
+        <fieldset id="fields">
+          <legend class="sr-only">编辑赛事资料</legend>
+          <section class="edit-section">
+            <div><h2>赛事介绍</h2></div>
+            <div class="entry">
+              <label>赛事名称<input name="name" maxlength="200" required></label>
+              <div class="pair"><label>简称<input name="abbr" maxlength="200"></label><label>年份或届次<input name="edition" maxlength="200" required></label></div>
+              <label>赛事状态<input name="status" maxlength="200" required placeholder="例如：报名中、初赛已结束、往届资料"></label>
+              <label>主办单位<input name="organizer" maxlength="200"></label>
+              <div class="pair"><label>参赛形式<input name="format" maxlength="200"></label><label>竞赛组别<input name="groups" maxlength="200"></label></div>
+              <label>一句话介绍<textarea name="intro" rows="2" maxlength="8000" required></textarea></label>
+              <label>比赛里会做什么<textarea name="task" rows="3" maxlength="8000"></textarea></label>
+              <label>报名办法<textarea name="registration" rows="3" maxlength="8000"></textarea></label>
+              <label>参赛对象和选组说明<textarea name="audience" rows="3" maxlength="8000"></textarea></label>
+            </div>
+          </section>
+          <section class="edit-section">
+            <div><h2>关键日期</h2><p>按展示顺序添加。只知道日期时可留空钟点，日期也留空时显示“待公布”。</p></div>
+            <div class="entry"><div id="dates-editor"></div><button class="add" type="button" id="add-date">＋ 添加赛程节点</button></div>
+          </section>
+          <section class="edit-section">
+            <div><h2>官方资料</h2><p>每条链接归属于当前赛事。优先放入本届赛事的主办方通知。</p></div>
+            <div class="entry"><div id="official-editor"></div><button type="button" class="add" id="add-official">＋ 添加官方资料</button></div>
+          </section>
+          <section class="edit-section">
+            <div><h2>保研和奖学金</h2><p>正文和学校通知都可以留空。</p></div>
+            <div class="entry">
+              <label>认定说明<textarea name="benefits" rows="5" maxlength="8000"></textarea></label>
+              <div id="school-editor"></div><button type="button" class="add" id="add-school">＋ 添加学校通知</button>
+            </div>
+          </section>
+          <section class="edit-section">
+            <div><h2>本校安排</h2><p>显示在学生页的“本校安排”栏。</p></div>
+            <div class="entry">
+              <label>本校报名时间<input name="school_signup" required maxlength="8000"></label>
+              <label>本校奖学金认定<input name="school_award" required maxlength="8000"></label>
+            </div>
+          </section>
+        </fieldset>
+        <div class="save-bar"><span id="status" role="status" aria-live="polite"></span><button class="save" id="save">保存修改</button></div>
+      </form>
+    </section>
+  </main>
+  <template id="date-row"><fieldset class="row date-row">
+    <legend></legend>
+    <div class="pair"><label>节点名称<input data-key="label" required maxlength="80"></label>
+    <label>日期<input type="date" data-key="day"></label></div><div><label>北京时间（可选）<input type="time" data-key="clock"></label></div>
+    <label>节点说明<textarea rows="2" data-key="note" maxlength="1000"></textarea></label>
+    <button class="quiet remove" type="button">移除这个节点</button>
+  </fieldset></template>
+  <template id="link-row"><fieldset class="row link-row">
+    <legend></legend>
+    <label>链接名称<input data-key="name" required maxlength="200"></label>
+    <label>网址<input type="url" data-key="url" placeholder="https://" required maxlength="4000"></label>
+    <button class="quiet remove" type="button">移除这条链接</button>
+  </fieldset></template>
+</body>
+</html>
