@@ -46,7 +46,7 @@ function changed() {
 
 function appendRow(container, template, title, values) {
   const row = byId(template).content.firstElementChild.cloneNode(true);
-  row.querySelector("legend").textContent = title;
+  if (title) row.querySelector("legend").textContent = title;
   for (const input of row.querySelectorAll("[data-key]")) {
     input.value = values[input.dataset.key] || "";
   }
@@ -84,6 +84,31 @@ function readRows(container) {
   );
 }
 
+function configureSuggestions(options) {
+  const {domains, levels} = options;
+  byId("area-list").replaceChildren(...Object.keys(domains).map(s => new Option(s, s)));
+  byId("skill-list").replaceChildren(...Array.from(new Set(Object.values(domains).flat()), s => new Option(s, s)));
+  byId("skill-row").content.querySelector("select").replaceChildren(
+    new Option("请选择水平", ""), ...levels.map(s => new Option(s, s)));
+}
+
+function addSuggestion(kind, values = {}) {
+  const row = appendRow(byId(kind + "-editor"), kind + "-row", "", values);
+  row.querySelector(".remove").onclick = () => {
+    row.remove();
+    changed();
+    byId("add-" + kind).focus();
+  };
+  return row;
+}
+
+for (const kind of ["area", "skill"]) {
+  byId("add-" + kind).onclick = () => {
+    addSuggestion(kind).querySelector("input").focus();
+    changed();
+  };
+}
+
 function showEditor() {
   auth.hidden = true;
   byId("manager").hidden = true;
@@ -97,6 +122,13 @@ function fillEditor(data) {
   byId("score-help").textContent = "";
   for (const name of fieldNames) form.elements[name].value = data[name] || "";
   for (const kind of ["dates", "official", "school"]) byId(kind + "-editor").replaceChildren();
+  const req = data.requirements;
+  byId("area-editor").replaceChildren();
+  byId("skill-editor").replaceChildren();
+  for (const name of req?.directions || []) addSuggestion("area", {name});
+  for (const skill of req?.skills || []) addSuggestion("skill", skill);
+  byId("majors").value = req?.majors || "";
+  byId("practice-hours").value = req?.hours ?? "";
   data.dates.forEach(addDate);
   for (const kind of ["official", "school"]) data[kind].forEach(row => addLink(kind, row));
   revision = data.revision || null;
@@ -110,6 +142,7 @@ function fillEditor(data) {
 
 async function showList() {
   const records = await request("/api/events");
+  configureSuggestions(await request("/api/selection/options"));
   byId("contact-email").value = (await request("/api/contact")).email;
   byId("contact-result").textContent = "";
   const list = byId("event-list");
@@ -244,7 +277,11 @@ form.addEventListener("input", changed);
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (saving) return;
-  const data = {revision};
+  const data = {revision, requirements:{
+    directions:readRows(byId("area-editor")).map(row => row.name),
+    skills:readRows(byId("skill-editor")), majors:byId("majors").value,
+    hours:byId("practice-hours").value === "" ? null : byId("practice-hours").valueAsNumber
+  }};
   for (const name of fieldNames) data[name] = form.elements[name].value;
   data.dates = readRows(byId("dates-editor")).map(({label, day, clock, note}) => ({
     label, at: day && clock ? day + "T" + clock : day, note

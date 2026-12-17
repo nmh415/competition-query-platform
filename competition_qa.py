@@ -60,21 +60,26 @@ def snapshot(event):
 
 
 def complete(record, links, question, desktop=False):
+    sources = [{k: v for k, v in link.items() if k != "url"} for link in links]
+    content = {"question": question, "record": record, "sources": sources}
+    return complete_json(SYSTEM_PROMPT, content, desktop, 800)
+
+
+def complete_json(prompt, content, desktop, tokens, timeout=45):
+    """Shared JSON transport for Q&A and the selector; never send credentials to the UI."""
     key = (key_store.local_key() if desktop else "") or key_store.environment_key()
     if not key and desktop:
         raise QAError(503, "尚未配置密钥。请返回赛事目录，打开「应用设置」保存 DeepSeek API 密钥。")
     if not key:
-        raise QAError(503, "问答尚未配置密钥。请管理员设置 DEEPSEEK_API_KEY 后重新启动网站。")
-    sources = [{k: v for k, v in link.items() if k != "url"} for link in links]
-    content = {"question": question, "record": record, "sources": sources}
-    payload = {"model": MODEL, "stream": False, "temperature": 0.1, "max_tokens": 800,
+        raise QAError(503, "尚未配置 DeepSeek 密钥。请管理员设置 DEEPSEEK_API_KEY 后重新启动网站。")
+    payload = {"model": MODEL, "stream": False, "temperature": 0.1, "max_tokens": tokens,
                "thinking": {"type": "disabled"}, "response_format": {"type": "json_object"},
-               "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+               "messages": [{"role": "system", "content": prompt},
                             {"role": "user", "content": json.dumps(content, ensure_ascii=False)}]}
     req = Request(ENDPOINT, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                   {"Authorization": "Bearer " + key, "Content-Type": "application/json"}, method="POST")
     try:
-        with build_opener(NoRedirect).open(req, timeout=45) as response:
+        with build_opener(NoRedirect).open(req, timeout=timeout) as response:
             result = json.load(response)
         choice = result["choices"][0]
         if choice["finish_reason"] != "stop":
@@ -86,7 +91,7 @@ def complete(record, links, question, desktop=False):
             403: "此密钥没有调用权限，请管理员检查 DeepSeek 开放平台的授权。",
             402: "DeepSeek API 账户余额不足，请管理员检查开放平台余额后重试。",
             429: "DeepSeek 请求过于频繁，请稍等片刻再问。",
-            400: "DeepSeek 未接受问答参数，请管理员检查模型配置。",
+            400: "DeepSeek 未接受本次请求参数，请管理员检查模型配置。",
             404: "DeepSeek 模型或接口不可用，请管理员检查模型配置。",
             422: "DeepSeek 未接受模型参数，请管理员检查配置。",
         }

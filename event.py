@@ -8,6 +8,7 @@ import sqlite3
 from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
+from skills import EXAMPLES, EXPLORE, LEVELS
 from benefits import example_benefits
 
 ROOT = Path(__file__).resolve().parent
@@ -59,10 +60,28 @@ def initial_event():
 
 
 
+def store_requirements(db, event_id, requirements):
+    db.execute("""INSERT INTO competition_requirements(event_id, config) VALUES (?,?)
+                  ON CONFLICT(event_id) DO UPDATE SET config=excluded.config""",
+               (event_id, json.dumps(requirements, ensure_ascii=False)))
+
+
+def initialize_requirements(db):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='competition_requirements'").fetchone():
+        return
+    db.execute("""CREATE TABLE competition_requirements (
+        event_id INTEGER PRIMARY KEY REFERENCES competitions(id) ON DELETE CASCADE, config TEXT NOT NULL)""")
+    for event_id, layout in db.execute("SELECT id, layout FROM competitions"):
+        if layout in EXAMPLES:
+            store_requirements(db, event_id, EXAMPLES[layout])
+
+
 def read_children(db, event_id):
     dates = [dict(r) for r in db.execute(
         "SELECT label,at,note FROM milestones WHERE event_id=? ORDER BY position", (event_id,))]
-    children = {"dates": dates}
+    row = db.execute("SELECT config FROM competition_requirements WHERE event_id=?", (event_id,)).fetchone()
+    requirements = json.loads(row[0]) if row else dict(directions=[], skills=[], majors="", hours=None)
+    children = {"dates": dates, "requirements": requirements}
     for kind in ("official", "school"):
         children[kind] = [dict(r) for r in db.execute(
             "SELECT name,url,role FROM resources WHERE event_id=? AND kind=? ORDER BY position", (event_id, kind))]
@@ -70,6 +89,8 @@ def read_children(db, event_id):
 
 
 def write_children(db, event_id, data):
+    if "requirements" in data:
+        store_requirements(db, event_id, data["requirements"])
     db.execute("DELETE FROM milestones WHERE event_id=?", (event_id,))
     db.executemany("INSERT INTO milestones VALUES (?,?,?,?,?)", [
         (event_id, i, row["label"], row["at"], row["note"]) for i, row in enumerate(data["dates"])
@@ -107,6 +128,7 @@ def initialize(path):
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if version == 2:
+            initialize_requirements(db)
             return
         if version != 0:
             raise RuntimeError("数据库版本不兼容。")
@@ -134,6 +156,7 @@ def initialize(path):
         if legacy:
             for table in ("milestone", "resource", "event"):
                 db.execute(f"DROP TABLE {table}")
+        initialize_requirements(db)
         db.execute("PRAGMA user_version=2")
         return backup if legacy else None
 
@@ -175,6 +198,30 @@ def text_field(row, key, title, max_length, required=True):
     if len(value) > max_length or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", value):
         raise ValueError(f"“{title}”含有无效字符或超过 {max_length} 字。")
     return value
+
+
+def validate_requirements(raw):
+    if not isinstance(raw, dict):
+        raise ValueError("请检查智能选赛建议。")
+    areas, skills = raw.get("directions"), raw.get("skills")
+    if not isinstance(areas, list) or len(areas) > 12 or not isinstance(skills, list) or len(skills) > 30:
+        raise ValueError("每场赛事最多填写 12 个方向、30 项能力。")
+    areas = [text_field({"area": area}, "area", "赛事方向", 40) for area in areas]
+    if EXPLORE in areas or len(set(areas)) != len(areas):
+        raise ValueError("请检查赛事方向，避免重复或使用探索选项。")
+    levels = {}
+    for item in skills:
+        name = text_field(item, "name", "核心能力", 40)
+        if name in levels or item.get("level") not in LEVELS:
+            raise ValueError("请检查核心能力是否重复，并选择建议水平。")
+        levels[name] = item["level"]
+    if levels and not areas:
+        raise ValueError("请为核心能力添加所属方向，便于学生自评。")
+    hours = raw.get("hours")
+    if hours is not None and (type(hours) not in (int, float) or not 0 < hours <= 168 or hours * 2 % 1):
+        raise ValueError("建议每周备赛时间请填写 0.5 至 168 小时，以半小时为单位。")
+    return {"directions": areas, "skills": [{"name": k, "level": v} for k, v in levels.items()],
+            "majors": text_field(raw, "majors", "适合的专业", 200, False), "hours": hours}
 
 
 def validate(data, creating=False):
@@ -219,4 +266,6 @@ def validate(data, creating=False):
             if role not in ("", "notice", "schedule", "paper", "problems") or (role and any(item["role"] == role for item in clean[kind])):
                 raise ValueError("官方资料的用途重复或无效。")
             clean[kind].append({"name": name, "url": url, "role": role})
+    if "requirements" in data:
+        clean["requirements"] = validate_requirements(data["requirements"])
     return clean

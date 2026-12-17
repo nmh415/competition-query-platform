@@ -54,3 +54,15 @@ textarea { resize: vertical; }
 .contact-form { display:flex; align-items:end; flex-wrap:wrap; gap:12px; margin-top:30px; }
 .contact-form label { flex:0 1 340px; min-width:0; }
 #contact-result { font-size:14px; color:var(--blue); }
+
+#selection-editor > div + div, #selection-editor > div + label { margin-top:18px; }
+#selection-editor .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end; border:0; padding:0; }
+#selection-editor #skill-editor .row { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto; }
+#selection-editor label { min-width:0; }
+#selection-editor .row label + label { margin:0; }
+#selection-editor select { height:45px; }
+#practice-hours { max-width:14em; }
+@media(max-width:600px) {
+  #selection-editor #skill-editor .row { grid-template-columns:minmax(0,1fr) auto; border-top:1px solid var(--rule); padding-top:12px; }
+  #skill-editor label:first-child { grid-column:1/-1; }
+}

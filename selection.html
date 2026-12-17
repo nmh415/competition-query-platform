@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 智能选赛 · 大学生智能选赛与备赛助手</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/selection.css">
+  <script src="/selection.js" defer></script>
+</head>
+<body class="select-page">
+  <header class="masthead"><div class="wrap header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>大学生智能选赛与备赛助手</a>
+    <nav aria-label="主导航"><a href="/#list">赛事目录</a><a href="/select" aria-current="page">AI 智能选赛</a><a href="/admin">赛事管理</a></nav>
+  </div></header>
+  <main class="wrap selection">
+    <section id="profile-view" aria-labelledby="form-title">
+      <div class="selection-hero">
+        <div><p class="hero-label">AI 智能选赛</p>
+          <h1 id="form-title" tabindex="-1">哪场比赛更适合你？</h1>
+          <p>选出感兴趣的方向，看看你的长处能用在哪场比赛、第一步该练什么。</p>
+        </div>
+      </div>
+      <p id="init" role="status">正在读取选项…</p>
+      <form id="selection-form" hidden method="post" autocomplete="off">
+        <fieldset id="profile-fields">
+          <div class="profile-part">
+            <div><h2><span>01</span> 基本信息</h2><p>先了解你的学习背景。</p></div>
+            <div class="profile-inputs">
+              <div class="input-pair">
+                <label>年级<select name="year" required><option value="">请选择年级</option></select></label>
+                <label>专业<input name="major" placeholder="例如，自动化" required maxlength="60" pattern=".*\S.*"></label>
+              </div>
+            </div>
+          </div>
+          <div class="profile-part">
+            <div><h2><span>02</span> 兴趣方向</h2><p>可多选。选择后，下方会出现相关的能力自评。</p></div>
+            <div class="profile-inputs">
+              <fieldset data-name="directions" data-multi><legend class="sr-only">感兴趣的方向</legend></fieldset>
+              <p id="coverage" class="privacy-note"></p>
+            </div>
+          </div>
+          <div class="profile-part">
+            <div><h2><span>03</span> 能力评估</h2><p>按实际情况自评，不确定的可以跳过。</p></div>
+            <div class="profile-inputs">
+              <p id="skill-hint" role="status"></p>
+              <div id="assessments" class="profile-inputs"></div>
+              <details id="other-skills">
+                <summary>补充我的特长 <small>选填，可多选</small></summary>
+                <fieldset data-name="strengths" data-multi data-optional><legend class="sr-only">你还擅长什么？</legend></fieldset>
+              </details>
+            </div>
+          </div>
+          <div class="profile-part">
+            <div><h2><span>04</span> 参赛意向</h2><p>目标和队友情况都会影响推荐。</p></div>
+            <div class="profile-inputs">
+              <fieldset data-name="experience"><legend>参赛经历</legend></fieldset>
+              <fieldset data-name="goals" data-multi><legend>参赛目标 <small>可多选</small></legend></fieldset>
+              <fieldset data-name="team"><legend>组队情况</legend></fieldset>
+            </div>
+          </div>
+          <div class="profile-part">
+            <div><h2><span>05</span> 时间安排</h2><p>按平时能坚持的节奏填写。</p></div>
+            <div class="profile-inputs">
+              <label>每周可投入时间<span class="hours-field"><input type="number" name="hours" placeholder="例如 5" min="0.5" max="168" step="0.5" required inputmode="decimal">小时</span></label>
+              <label>其他情况 <small>选填</small><textarea name="notes" rows="3" maxlength="400" placeholder="例如，参加过英语辩论，只有周末有时间练习。"></textarea></label>
+              <p class="privacy-note">只需填写学习情况，请勿输入姓名、学号或联系方式。提交后，DeepSeek 会结合赛事资料进行分析。填写内容只在当前标签页暂存。</p>
+            </div>
+          </div>
+        </fieldset>
+        <div class="form-end"><button type="button" class="text-action" id="clear">清空填写</button>
+          <button class="primary-action" id="submit-profile" type="submit">帮我选比赛 <span aria-hidden="true">→</span></button></div>
+      </form>
+    </section>
+    <section id="result-view" aria-labelledby="result-title" hidden>
+      <div class="selection-hero result-hero">
+        <div><p class="hero-label" id="best-fit"></p>
+          <h1 id="result-title" tabindex="-1"></h1>
+          <p id="best-meta"></p>
+        </div>
+      </div>
+      <div class="result-controls"><p id="input-recap"></p><div>
+        <button type="button" class="text-action" id="edit">修改个人情况</button>
+        <button type="button" class="text-action" id="again">重新推荐</button>
+      </div></div>
+      <div id="report-body">
+        <section class="report-intro"><h2>你的选赛分析</h2><p id="summary"></p></section>
+        <div id="recommendation"></div>
+        <section class="compare" aria-labelledby="compare-title">
+          <div class="section-head"><h2 id="compare-title">比赛对比</h2><p id="scope"></p></div>
+          <p class="compare-hint">每周用时按单独准备一场估算。点击比赛名称查看详情。</p>
+          <div id="comparison"></div>
+        </section>
+        <section id="others" class="alternatives"><h2>其他比赛怎么选？</h2><div id="more"></div></section>
+      </div>
+    </section>
+    <div id="feedback-area" tabindex="-1">
+      <p id="progress" role="status" hidden>正在对照赛事资料，分析你的基础和时间安排…</p>
+      <div id="problem" role="alert" hidden><p></p><button type="button" id="retry" class="text-action">重试</button></div>
+    </div>
+  </main>
+</body>
+</html>

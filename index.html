@@ -5,23 +5,31 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>赛事目录 · 大学生智能选赛与备赛助手</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="/selection.css" />
 </head>
 <body id="top">
   <a class="skip" href="#list">跳到赛事列表</a>
   <header class="masthead"><div class="wrap header-inner">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i></span>大学生智能选赛与备赛助手</a>
-    <nav aria-label="主导航"><a href="#list">赛事目录</a><a href="/admin">赛事管理</a></nav>
+    <nav aria-label="主导航"><a href="#list">赛事目录</a><a href="/select">AI 智能选赛</a><a href="/admin">赛事管理</a></nav>
   </div></header>
   <main class="wrap directory">
     <section class="lookup" aria-labelledby="lookup-title">
-      <h1 id="lookup-title">查找大学生竞赛</h1>
-      <form action="/" method="get" role="search">
-        <label for="query">按比赛名称或简称查找</label>
-        <div class="lookup-input">
-          <input id="query" name="q" type="search" placeholder="例如：数学建模、CMC" />
-          <button type="submit">搜索</button>
-        </div>
-      </form>
+      <div class="lookup-search">
+        <h1 id="lookup-title">查找大学生竞赛</h1>
+        <form action="/" method="get" role="search">
+          <label for="query">按比赛名称或简称查找</label>
+          <div class="lookup-input">
+            <input id="query" name="q" type="search" placeholder="例如：数学建模、CMC" />
+            <button type="submit">搜索</button>
+          </div>
+        </form>
+      </div>
+      <div class="selector-promo">
+        <h2>AI 智能选赛</h2>
+        <p>还没想好参加哪场？结合你的基础、目标和每周时间，比较哪场更适合你。</p>
+        <a class="select-cta" href="/select">帮我选比赛 <span aria-hidden="true">→</span></a>
+      </div>
     </section>
     <section id="list" class="directory-list" aria-labelledby="list-title"><div class="section-head">
       <h2 id="list-title">赛事目录</h2><span class="directory-count"></span></div>

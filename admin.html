@@ -56,6 +56,19 @@
             </div>
           </section>
           <section class="edit-section">
+            <div><h2>智能选赛建议</h2>
+              <p>选填，供学生比较备赛难度。报名条件仍以参赛对象和选组说明为准。</p>
+              <p>方向和能力可以从列表选择，也可以直接输入新名称。保存后，对应方向的学生就能看到这些自评题。</p>
+            </div>
+            <div class="entry" id="selection-editor">
+              <datalist id="area-list"></datalist><datalist id="skill-list"></datalist>
+              <div><div id="area-editor"></div><button class="add" type="button" id="add-area">＋ 添加赛事方向</button></div>
+              <div><div id="skill-editor"></div><button class="add" type="button" id="add-skill">＋ 添加核心能力</button></div>
+              <label>适合的专业<input id="majors" maxlength="200" placeholder="例如，英语、翻译及其他对演讲感兴趣的专业"></label>
+              <label>建议每周备赛时间（小时）<input id="practice-hours" type="number" min="0.5" max="168" step="0.5" placeholder="例如 4"></label>
+            </div>
+          </section>
+          <section class="edit-section">
             <div><h2>关键日期</h2><p>按展示顺序添加。只知道日期时可留空钟点，日期也留空时显示“待公布”。</p></div>
             <div class="entry"><div id="dates-editor"></div><button class="add" type="button" id="add-date">＋ 添加赛程节点</button></div>
           </section>
@@ -89,6 +102,15 @@
       </form>
     </section>
   </main>
+  <template id="area-row"><div class="row">
+    <label>竞赛所属方向<input data-key="name" list="area-list" required maxlength="40" placeholder="选择或输入一个方向"></label>
+    <button class="quiet remove" type="button">移除方向</button>
+  </div></template>
+  <template id="skill-row"><div class="row">
+    <label>所需核心能力<input data-key="name" list="skill-list" required maxlength="40" placeholder="选择或输入一项能力"></label>
+    <label>建议能力水平<select data-key="level" required></select></label>
+    <button class="quiet remove" type="button">移除能力</button>
+  </div></template>
   <template id="date-row"><fieldset class="row date-row">
     <legend></legend>
     <div class="pair"><label>节点名称<input data-key="label" required maxlength="80"></label>

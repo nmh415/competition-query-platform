@@ -18,9 +18,11 @@ from event import ROOT, Conflict, initialize, insert_event, read_event, save_eve
 from benefits import contact_email, save_contact, make_benefits
 from student import render_home, render_student
 from competition_qa import QAError, answer
+from selection import selection_options, recommend
 
 
-ASSETS = {"/settings.js": "text/javascript", "/app.png": "image/png", "/ask.js": "text/javascript", "/style.css": "text/css", "/admin.css": "text/css", "/admin.js": "text/javascript",
+ASSETS = {"/selection.js": "text/javascript", "/selection.css": "text/css", "/compass.svg": "image/svg+xml",
+          "/settings.js": "text/javascript", "/app.png": "image/png", "/ask.js": "text/javascript", "/style.css": "text/css", "/admin.css": "text/css", "/admin.js": "text/javascript",
           "/demand-surface.png": "image/png", "/admin": "text/html", "/admin/": "text/html"}
 LOGIN_DURATION = 8 * 3600
 
@@ -113,6 +115,10 @@ class Handler(BaseHTTPRequestHandler):
         event_id = int(item[1]) if item else 1
         try:
             if self.command == "GET":
+                if path in ("/select", "/select/"):
+                    return self.reply(200, (ROOT / "selection.html").read_bytes(), "text/html")
+                if path == "/api/selection/options":
+                    return self.reply(200, selection_options(self.server.database))
                 if desktop and path == "/settings":
                     return self.reply(200, (ROOT / "settings.html").read_bytes(), "text/html")
                 if desktop and path == "/api/settings":
@@ -150,6 +156,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("表单格式不正确。")
                 if desktop and path == "/api/settings" and self.command == "POST":
                     return self.reply(200, key_store.update(payload))
+                if path == "/api/selection" and self.command == "POST":
+                    return self.reply(200, recommend(self.server.database, payload, desktop))
                 if ask and self.command == "POST":
                     question = text_field(payload, "question", "问题", 600)
                     with closing(sqlite3.connect(self.server.database)) as db:
