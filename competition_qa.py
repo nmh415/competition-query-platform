@@ -1,6 +1,6 @@
 """Read-only, competition-scoped questions for the official DeepSeek API."""
 import json
-import os
+import key_store
 import re
 import socket
 from http.client import HTTPException
@@ -24,6 +24,9 @@ SYSTEM_PROMPT = """你是大学生竞赛指南的中文答疑员。只回答用�
 topic 仅限 date（赛程）、rule（规则与提交）、postgrad（本校保研）、scholarship（本校奖学金）、
 general（普通介绍）或 unknown（资料不足）。混合问题分段。校内保研、奖学金必须分别使用对应 topic。
 当相应校内说明为空或待补充时，该段只回答“本站还没有本校认定依据”，sources 为 []。
+综测学习竞赛奖励分使用 postgrad，按 benefits 中的综测量表回答。推免的成员排名与综测的比赛名次不可混用。
+说明中若引用往年目录，须说明年份和适用限制。不能由竞赛名称推断获奖级别，不能把综测分当作奖学金认定。
+没有奖学金专门依据时，奖学金问题只回答“本站还没有本校认定依据”。
 全国通知不能充当本校认定依据。日期或规则的 sources 必须选能支持本段的原文编号；
 优先选报名参赛须知、论文规范或本届主办方通知。资料不够就说明缺什么，不猜测。
 来源索引只是资料清单，不代表已阅读链接中的所有内容。text 用纯文本，不写网址、编号或 Markdown。
@@ -56,8 +59,10 @@ def snapshot(event):
     return record, links
 
 
-def complete(record, links, question):
-    key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+def complete(record, links, question, desktop=False):
+    key = (key_store.local_key() if desktop else "") or key_store.environment_key()
+    if not key and desktop:
+        raise QAError(503, "尚未配置密钥。请返回赛事目录，打开「应用设置」保存 DeepSeek API 密钥。")
     if not key:
         raise QAError(503, "问答尚未配置密钥。请管理员设置 DEEPSEEK_API_KEY 后重新启动网站。")
     sources = [{k: v for k, v in link.items() if k != "url"} for link in links]
@@ -77,7 +82,7 @@ def complete(record, links, question):
         return json.loads(choice["message"]["content"])
     except HTTPError as error:
         messages = {
-            401: "DeepSeek 未接受当前密钥。请管理员检查 API Key 并重新启动网站。",
+            401: "DeepSeek 未接受当前密钥。请检查 API 密钥后重试。",
             403: "此密钥没有调用权限，请管理员检查 DeepSeek 开放平台的授权。",
             402: "DeepSeek API 账户余额不足，请管理员检查开放平台余额后重试。",
             429: "DeepSeek 请求过于频繁，请稍等片刻再问。",
@@ -90,14 +95,14 @@ def complete(record, links, question):
     except (TimeoutError, socket.timeout):
         raise QAError(504, "连接 DeepSeek 超时，请稍后重试。") from None
     except (URLError, OSError, HTTPException):
-        raise QAError(502, "网站暂时连不上 DeepSeek，请检查服务器网络后重试。") from None
+        raise QAError(502, "暂时连不上 DeepSeek，请检查网络后重试。") from None
     except (ValueError, TypeError, IndexError, KeyError):
         raise QAError(502, "DeepSeek 没有返回完整答复，请重试。") from None
 
 
-def answer(event, question):
+def answer(event, question, desktop=False):
     record, links = snapshot(event)
-    result = complete(record, links, question)
+    result = complete(record, links, question, desktop)
     parts = result.get("parts") if isinstance(result, dict) else None
     if not isinstance(parts, list) or not 1 <= len(parts) <= 3:
         raise QAError(502, "DeepSeek 返回的答复无法显示，请重试。")
@@ -121,7 +126,7 @@ def answer(event, question):
             cited = [link for link in cited if link["kind"] == "school"]
             has_note = record["benefits"].strip() not in UNPUBLISHED
             if topic == "scholarship":
-                has_note |= record["school_award"].strip() not in UNPUBLISHED
+                has_note = record["school_award"].strip() not in UNPUBLISHED or "奖学金" in record["benefits"]
             if not has_note:
                 text, cited = NO_POLICY, []
         elif topic in ("date", "rule") and not cited:
@@ -129,7 +134,7 @@ def answer(event, question):
         block = {"text": text, "sources": [{"name": link["name"], "url": link["url"]} for link in cited]}
         if block not in output:
             output.append(block)
-    policy_words = r"保研|推免|奖学金"
+    policy_words = r"保研|推免|奖学金|综测"
     if (record["benefits"].strip() in UNPUBLISHED and record["school_award"].strip() in UNPUBLISHED
             and re.search(policy_words, question) and not any(NO_POLICY in b["text"] for b in output)):
         output.append({"text": NO_POLICY, "sources": []})

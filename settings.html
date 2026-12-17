@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>应用设置 · 大学生智能选赛与备赛助手</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/settings.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="wrap header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>大学生智能选赛与备赛助手</a>
+    <nav><a href="/">返回赛事目录</a></nav>
+  </div></header>
+  <main class="wrap preferences">
+    <h1>应用设置</h1>
+    <section class="key-panel">
+      <div class="key-head"><h2>DeepSeek 赛事问答</h2><span id="key-state" role="status">正在读取…</span></div>
+      <p id="key-help">不配置密钥也可以查找比赛、查看资料和管理赛事。</p>
+      <form id="key-form" autocomplete="off">
+        <label for="api-key">API 密钥</label>
+        <input type="password" id="api-key" required maxlength="512" autocomplete="new-password" placeholder="粘贴你的 DeepSeek API 密钥" spellcheck="false">
+        <div class="key-actions"><button type="submit" disabled>保存密钥</button>
+          <button type="button" id="clear-key" hidden>移除本机密钥</button>
+        </div>
+        <p id="key-feedback" role="status"></p>
+      </form>
+    </section>
+    <section class="privacy">
+      <h3>密钥和问题会保存在哪里？</h3>
+      <p>本机密钥由当前 Windows 账户加密保存，不写入赛事数据库。提问时，应用会把问题和当前赛事资料发送给 DeepSeek，费用由你的 API 账户承担。请勿输入个人隐私或密码。</p>
+      <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">前往 DeepSeek 开放平台管理密钥 ↗</a>
+    </section>
+  </main>
+</body></html>

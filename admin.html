@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>赛事编辑 · 竞赛手册</title>
+  <title>赛事编辑 · 大学生智能选赛与备赛助手</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/admin.css">
   <script src="/admin.js" defer></script>
 </head>
 <body>
   <header class="masthead"><div class="wrap header-inner">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i></span>竞赛手册</a>
-    <nav aria-label="管理页操作"><a href="/" target="_blank" rel="noopener">打开学生页 ↗</a><button id="logout" class="quiet" type="button" hidden>退出登录</button></nav>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i></span>大学生智能选赛与备赛助手</a>
+    <nav aria-label="管理页操作"><a href="/">返回赛事目录</a><button id="logout" class="quiet" type="button" hidden>退出登录</button></nav>
   </div></header>
   <main class="wrap admin-main">
     <div id="loading" role="status">正在读取管理页……</div>
     <section class="auth-panel" id="auth" hidden>
-      <p class="event-line">竞赛手册 · 管理</p>
+      <p class="event-line">大学生智能选赛与备赛助手 · 管理</p>
       <h1 id="auth-title">管理员登录</h1>
       <p id="auth-hint"></p>
       <form id="auth-form">
@@ -29,6 +29,11 @@
     <section id="manager" hidden>
       <div class="editor-heading"><h1>管理赛事</h1><button class="save" type="button" id="new-event">新增比赛</button></div>
       <div id="event-list"></div><p id="manager-status" role="status"></p>
+      <form id="contact-form" class="contact-form">
+        <label>首页公开反馈邮箱<input type="email" maxlength="254" id="contact-email" autocomplete="off" placeholder="留空时不显示"></label>
+        <button class="add" type="submit">保存邮箱</button>
+        <span id="contact-result" role="status"></span>
+      </form>
     </section>
     <section id="editor" hidden>
       <div class="editor-heading"><button class="quiet" type="button" id="back-list">← 赛事列表</button>
@@ -46,7 +51,7 @@
               <div class="pair"><label>参赛形式<input name="format" maxlength="200"></label><label>竞赛组别<input name="groups" maxlength="200"></label></div>
               <label>一句话介绍<textarea name="intro" rows="2" maxlength="8000" required></textarea></label>
               <label>比赛里会做什么<textarea name="task" rows="3" maxlength="8000"></textarea></label>
-              <label>报名办法<textarea name="registration" rows="3" maxlength="8000"></textarea></label>
+              <label>报名办法（显示在详情页末尾的“怎么报名？”）<textarea name="registration" rows="3" maxlength="8000"></textarea></label>
               <label>参赛对象和选组说明<textarea name="audience" rows="3" maxlength="8000"></textarea></label>
             </div>
           </section>
@@ -59,19 +64,26 @@
             <div class="entry"><div id="official-editor"></div><button type="button" class="add" id="add-official">＋ 添加官方资料</button></div>
           </section>
           <section class="edit-section">
-            <div><h2>保研和奖学金</h2><p>正文和学校通知都可以留空。</p></div>
+            <div><h2>保研与综测细则</h2><p>选择等级和人数生成正文。页面会自动添加政策和邮箱提示。</p></div>
             <div class="entry">
-              <label>认定说明<textarea name="benefits" rows="5" maxlength="8000"></textarea></label>
+              <div class="pair">
+                <label>赛事等级<select id="score-grade">
+                  <option value="">选择赛事等级</option>
+                  <option>A1</option><option>A2</option><option>A3</option><option>B1</option><option>B2</option>
+                </select></label>
+                <label>最多获奖人数<select id="score-members">
+                  <option value="">选择人数</option><option value="1">个人参赛</option>
+                  <option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option>
+                </select></label>
+              </div>
+              <button type="button" id="make-scores" class="add">按量表生成参考正文</button>
+              <p id="score-help" role="status"></p>
+              <label>认定说明<textarea name="benefits" rows="10" maxlength="8000" placeholder="该竞赛为…类竞赛。&#10;保研加分&#10;获得…级…奖，第…名加…分。&#10;综测学习竞赛奖励分&#10;获得…级…奖，加…分。"></textarea></label>
               <div id="school-editor"></div><button type="button" class="add" id="add-school">＋ 添加学校通知</button>
             </div>
           </section>
-          <section class="edit-section">
-            <div><h2>本校安排</h2><p>显示在学生页的“本校安排”栏。</p></div>
-            <div class="entry">
-              <label>本校报名时间<input name="school_signup" required maxlength="8000"></label>
-              <label>本校奖学金认定<input name="school_award" required maxlength="8000"></label>
-            </div>
-          </section>
+          <input type="hidden" name="school_signup">
+          <input type="hidden" name="school_award">
         </fieldset>
         <div class="save-bar"><span id="status" role="status" aria-live="polite"></span><button class="save" id="save">保存修改</button></div>
       </form>

@@ -8,13 +8,15 @@ import sqlite3
 from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
+from benefits import example_benefits
+
 ROOT = Path(__file__).resolve().parent
 MODELING_INFO = dict(name="全国大学生数学建模竞赛", abbr="CUMCM", edition="2026 高教社杯",
                     status="往届资料", organizer="中国工业与应用数学学会", groups="本科组、高职高专组",
-                    format="同校 1–3 人 / 队", registration="")
+                    format="同校 1–3 人 / 队")
 FIELDS = dict(name="赛事名称", abbr="简称", edition="年份或届次", status="赛事状态",
               intro="一句话介绍", task="比赛内容", audience="参赛对象和组别", registration="报名办法",
-              organizer="主办单位", groups="竞赛组别", format="参赛形式", benefits="保研和奖学金说明",
+              organizer="主办单位", groups="竞赛组别", format="参赛形式", benefits="保研与综测细则",
               school_signup="本校报名时间", school_award="本校奖学金认定")
 COLUMNS = ", ".join(FIELDS)
 VALUES = ", ".join(":" + key for key in FIELDS)
@@ -50,6 +52,8 @@ def initial_event():
         for link in page.findall(".//section[@id='sources']/a")
     ]
     data["school"] = []
+    data["benefits"] = example_benefits("modeling")
+    data["school_signup"] = data["school_award"] = "待补充"
     data.update(MODELING_INFO)
     return data
 
@@ -112,6 +116,7 @@ def initialize(path):
             backup = backup_database(path)
             data = dict(db.execute("SELECT * FROM event WHERE id=1").fetchone())
             data.update(MODELING_INFO)
+            data.setdefault("registration", initial_event()["registration"])
             data["dates"] = [dict(r) for r in db.execute("SELECT label,at,note FROM milestone ORDER BY position")]
             for kind in ("official", "school"):
                 data[kind] = [dict(r) for r in db.execute("SELECT name,url FROM resource WHERE kind=? ORDER BY position", (kind,))]
@@ -122,7 +127,10 @@ def initialize(path):
         for link, role in zip(data["official"], ("notice", "schedule", "paper", "problems")):
             link["role"] = role
         insert_event(db, data, "modeling", data.get("revision", 1))
-        insert_event(db, json.loads((ROOT / "cmc.json").read_text(encoding="utf-8")), "exam")
+        exam = json.loads((ROOT / "cmc.json").read_text(encoding="utf-8"))
+        if not exam.get("benefits"):
+            exam["benefits"] = example_benefits("exam")
+        insert_event(db, exam, "exam")
         if legacy:
             for table in ("milestone", "resource", "event"):
                 db.execute(f"DROP TABLE {table}")

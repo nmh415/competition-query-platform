@@ -92,6 +92,9 @@ function showEditor() {
 }
 
 function fillEditor(data) {
+  byId("score-grade").value = "";
+  byId("score-members").value = "";
+  byId("score-help").textContent = "";
   for (const name of fieldNames) form.elements[name].value = data[name] || "";
   for (const kind of ["dates", "official", "school"]) byId(kind + "-editor").replaceChildren();
   data.dates.forEach(addDate);
@@ -107,6 +110,8 @@ function fillEditor(data) {
 
 async function showList() {
   const records = await request("/api/events");
+  byId("contact-email").value = (await request("/api/contact")).email;
+  byId("contact-result").textContent = "";
   const list = byId("event-list");
   list.replaceChildren();
   for (const record of records) {
@@ -200,6 +205,40 @@ for (const kind of ["official", "school"]) {
     row.querySelector("input").focus();
   });
 }
+
+byId("contact-form").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    await request("/api/contact", "POST", {email: byId("contact-email").value.trim()});
+    byId("contact-result").textContent = "已更新首页邮箱。";
+  } catch (error) {
+    byId("contact-result").textContent = error.message;
+  }
+};
+
+byId("make-scores").onclick = async () => {
+  const grade = byId("score-grade").value;
+  const members = Number(byId("score-members").value);
+  const help = byId("score-help");
+  const field = form.elements.benefits;
+  if (!grade || !members) {
+    help.textContent = "请先选择赛事等级和获奖人数。";
+    return;
+  }
+  const current = eventId;
+  const old = field.value;
+  try {
+    const result = await request("/api/benefits", "POST", {grade, members, eventId: current});
+    if (editor.hidden || current !== eventId || old !== field.value || saving) return;
+    if (old.trim() && !window.confirm("用量表生成的内容替换现有说明？保存修改后才会发布。")) return;
+    field.value = result.benefits;
+    help.textContent = "已生成草稿，可编辑后保存。";
+    changed();
+    field.focus();
+  } catch (error) {
+    help.textContent = error.message;
+  }
+};
 
 form.addEventListener("input", changed);
 form.addEventListener("submit", async event => {

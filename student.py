@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
 from event import ROOT, detail_template
+from benefits import REMINDER
 
 
 def node(parent, tag, text="", **attributes):
@@ -16,8 +17,14 @@ def html(page):
     return "<!doctype html>\n" + ET.tostring(page, encoding="unicode", method="html")
 
 
-def render_home(records, query):
+def render_home(records, query, desktop=False, email=""):
     page = ET.fromstring((ROOT / "index.html").read_text(encoding="utf-8").split("\n", 1)[1])
+    if desktop:
+        node(page.find(".//nav"), "a", "应用设置", href="/settings")
+    if email:
+        footer = node(page.find("body"), "footer", id="feedback", **{"class": "wrap feedback"})
+        node(footer, "span", "问题与修改建议")
+        node(footer, "a", email, href="mailto:" + email)
     page.find(".//input").set("value", query)
     page.find(".//span[@class='directory-count']").text = f"共 {len(records)} 场"
     items = page.find(".//div[@id='results']")
@@ -71,13 +78,37 @@ def update_timeline(page, dates):
         node(page.find(".//section[@id='dates']"), "p", "赛程待公布。")
 
 
-def render_student(data):
+def render_benefits(section, text):
+    # Keep the editor free-form: custom paragraphs work even without template headings.
+    section.remove(section.find("p[@data-field='benefits']"))
+    if not text.strip():
+        node(section, "p", "赛事等级、保研加分和综测学习竞赛奖励分待补充。")
+        return
+    target = section
+    columns = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line in ("保研加分", "综测学习竞赛奖励分"):
+            if columns is None:
+                columns = node(section, "div", **{"class": "score-columns"})
+            target = node(columns, "div")
+            node(target, "h3", line)
+        elif line == "计分说明":
+            target = node(section, "details", **{"class": "score-notes"})
+            node(target, "summary", "查看名次折算和累计规则")
+        else:
+            node(target, "p", line)
+
+
+def render_student(data, email=""):
     page = detail_template()
     main = page.find("body/main")
     main.remove(main.find("p[@id='offline-note']"))
     page.find(".//form[@id='ask-form']").set("action", f"/api/events/{data['id']}/ask")
     cover = page.find(".//section[@class='cover']")
-    page.find("head/title").text = f"{data['name']} · {data['edition']} · 竞赛手册"
+    page.find("head/title").text = f"{data['name']} · {data['edition']} · 大学生智能选赛与备赛助手"
     page.find("head/meta[@name='description']").set("content", data["intro"])
     title = cover.find(".//h1")
     title.clear()
@@ -111,12 +142,14 @@ def render_student(data):
         for heading, key in (("比赛怎么进行？","task"), ("谁可以参加，怎么选组？","audience")):
             node(guide,"h3",heading)
             node(guide,"p", data[key] or "待补充")
-    if data["registration"] or not modeling:
-        node(guide,"h3","怎么报名？")
-        node(guide,"p", data["registration"] or "待补充")
+    benefits = page.find(".//section[@id='benefits']")
+    render_benefits(benefits, data["benefits"])
     for el in page.findall(".//*[@data-field]"):
         key = el.get("data-field")
-        el.text = data[key] or ("" if key == "benefits" else "待补充")
+        if key == "registration" and not data[key].strip():
+            el.text = "报名办法待补充。请查看本届赛事的官方通知，确认报名入口、所需材料和截止时间。"
+        else:
+            el.text = data[key] or "待补充"
     facts = page.find(".//section[@class='facts']/dl")
     for row, (label,key) in zip(facts, [("主办单位","organizer"), ("组队人数" if modeling else "参赛形式","format"), ("竞赛组别","groups")]):
         row.find("dt").text = label
@@ -149,7 +182,11 @@ def render_student(data):
     if not data["official"]:
         node(sources,"p","待补充")
     if data["school"]:
-        links = node(page.find(".//section[@id='benefits']"), "ul", **{"class": "school-links"})
+        links = node(benefits, "ul", **{"class": "school-links"})
         for source in data["school"]:
             external(node(links,"li"),source)
+    note = node(benefits, "p", REMINDER, **{"class": "score-disclaimer"})
+    if email:
+        note.text += "如有疑问或修改建议，请通过"
+        node(note, "a", "首页邮箱", href="/#feedback").tail = "联系我。"
     return html(page)

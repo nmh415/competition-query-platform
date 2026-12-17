@@ -1,4 +1,5 @@
 import argparse
+import key_store
 from contextlib import closing
 import hashlib
 import hmac
@@ -14,19 +15,23 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 from event import ROOT, Conflict, initialize, insert_event, read_event, save_event, summaries, text_field, validate
+from benefits import contact_email, save_contact, make_benefits
 from student import render_home, render_student
 from competition_qa import QAError, answer
 
 
-ASSETS = {"/ask.js": "text/javascript", "/style.css": "text/css", "/admin.css": "text/css", "/admin.js": "text/javascript",
+ASSETS = {"/settings.js": "text/javascript", "/app.png": "image/png", "/ask.js": "text/javascript", "/style.css": "text/css", "/admin.css": "text/css", "/admin.js": "text/javascript",
           "/demand-surface.png": "image/png", "/admin": "text/html", "/admin/": "text/html"}
 LOGIN_DURATION = 8 * 3600
 
 
 class LocalServer(ThreadingHTTPServer):
-    def __init__(self, port, database):
+    def __init__(self, port, database, desktop=False):
         super().__init__(("127.0.0.1", port), Handler)
         self.database = database
+        self.launch_code = secrets.token_urlsafe(32) if desktop else None
+        self.desktop_token = secrets.token_urlsafe(32) if desktop else None
+        self.window_cookie = f"window_{self.server_port}"
         self.sessions = {}
         self.lock = Lock()
         port = self.server_port
@@ -63,13 +68,17 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def token(self):
+    def log_request(self, *args):
+        if not self.server.desktop_token:
+            super().log_request(*args)
+
+    def token(self, name=None):
         cookies = SimpleCookie()
         try:
             cookies.load(self.headers.get("Cookie", ""))
         except CookieError:
             return ""
-        key = self.server.cookie
+        key = name or self.server.cookie
         return cookies[key].value if key in cookies else ""
 
     def signed_in(self):
@@ -82,24 +91,48 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "请用本机地址打开网站。"})
         parsed = urlsplit(self.path)
         path = parsed.path
+        desktop = bool(self.server.desktop_token)
+        if desktop:
+            with self.server.lock:
+                code = self.server.launch_code
+                if code and self.command == "GET" and path == "/start/" + code:
+                    self.server.launch_code = None
+                    self.send_response(303)
+                    self.send_header("Location", "/")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Referrer-Policy", "no-referrer")
+                    self.send_header("Set-Cookie", f"{self.server.window_cookie}={self.server.desktop_token}; Path=/; HttpOnly; SameSite=Strict")
+                    self.end_headers()
+                    return
+            token = self.token(self.server.window_cookie)
+            if not token.isascii() or not hmac.compare_digest(token, self.server.desktop_token):
+                return self.reply(403, {"error": "请从桌面应用打开。"})
         detail = re.fullmatch(r"/events/([1-9][0-9]{0,17})/?", path)
         ask = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})/ask", path)
         item = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})", path)
         event_id = int(item[1]) if item else 1
         try:
             if self.command == "GET":
+                if desktop and path == "/settings":
+                    return self.reply(200, (ROOT / "settings.html").read_bytes(), "text/html")
+                if desktop and path == "/api/settings":
+                    return self.reply(200, key_store.status())
                 if path in ASSETS:
                     filename = "admin.html" if path.rstrip("/") == "/admin" else path[1:]
                     return self.reply(200, (ROOT / filename).read_bytes(), ASSETS[path])
                 with closing(sqlite3.connect(self.server.database)) as db:
                     if path in ("/", "/index.html"):
                         query = parse_qs(parsed.query).get("q", [""])[0].strip()
-                        return self.reply(200, render_home(summaries(db, query), query), "text/html")
+                        return self.reply(200, render_home(summaries(db, query), query, desktop, contact_email(db)), "text/html")
                     if detail:
-                        return self.reply(200, render_student(read_event(db, int(detail[1]))), "text/html")
+                        return self.reply(200, render_student(read_event(db, int(detail[1])), contact_email(db)), "text/html")
                     if path == "/api/session":
                         setup = not db.execute("SELECT 1 FROM administrator").fetchone()
                         return self.reply(200, {"setup": setup, "authenticated": self.signed_in()})
+                    if path == "/api/contact":
+                        if not self.signed_in():
+                            return self.reply(401, {"error": "请先登录管理员。"})
+                        return self.reply(200, {"email": contact_email(db)})
                     if item or path in ("/api/events", "/api/event"):
                         if not self.signed_in():
                             return self.reply(401, {"error": "请先登录管理员。"})
@@ -115,11 +148,13 @@ class Handler(BaseHTTPRequestHandler):
                 payload = json.loads(self.rfile.read(length).decode("utf-8"))
                 if not isinstance(payload, dict):
                     raise ValueError("表单格式不正确。")
+                if desktop and path == "/api/settings" and self.command == "POST":
+                    return self.reply(200, key_store.update(payload))
                 if ask and self.command == "POST":
                     question = text_field(payload, "question", "问题", 600)
                     with closing(sqlite3.connect(self.server.database)) as db:
                         event = read_event(db, int(ask[1]))
-                    return self.reply(200, answer(event, question))
+                    return self.reply(200, answer(event, question, desktop))
                 with closing(sqlite3.connect(self.server.database)) as db:
                     if self.command == "POST" and path in ("/api/setup", "/api/login"):
                         return self.authenticate(db, path, payload)
@@ -127,6 +162,21 @@ class Handler(BaseHTTPRequestHandler):
                         with self.server.lock:
                             self.server.sessions.pop(self.token(), None)
                         return self.reply(200, {"ok": True}, cookie="")
+                    if self.command == "POST" and path in ("/api/contact", "/api/benefits"):
+                        if not self.signed_in():
+                            return self.reply(401, {"error": "请先登录管理员。"})
+                        if path == "/api/benefits":
+                            source_id = payload.get("eventId")
+                            layout = "general"
+                            if type(source_id) is int and 0 < source_id < 2**63:
+                                row = db.execute("SELECT layout FROM competitions WHERE id=?", (source_id,)).fetchone()
+                                if row:
+                                    layout = row[0]
+                            text = make_benefits(payload.get("grade"), payload.get("members"), layout=layout)
+                            return self.reply(200, {"benefits": text})
+                        with db:
+                            save_contact(db, payload.get("email"))
+                        return self.reply(200, {"email": contact_email(db)})
                     creating = self.command == "POST" and path == "/api/events"
                     editing = self.command == "PUT" and (item or path == "/api/event")
                     if creating or editing:
@@ -149,6 +199,8 @@ class Handler(BaseHTTPRequestHandler):
                                 revision = save_event(db, event_id, data)
                         return self.reply(201 if creating else 200, {"id": event_id, "revision": revision})
             return self.reply(404, {"error": "页面不存在。"})
+        except key_store.KeyStorageError:
+            self.reply(503, {"error": "无法读写加密密钥，请在应用设置重新保存，并检查当前 Windows 账户权限。"})
         except QAError as error:
             self.reply(error.status, {"error": str(error)})
         except KeyError:
@@ -185,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="本地竞赛查询平台")
+    parser = argparse.ArgumentParser(description="大学生智能选赛与备赛助手")
     parser.add_argument("--port", type=int, default=8729)
     parser.add_argument("--db", type=Path, default=ROOT / "data" / "guide.sqlite3")
     args = parser.parse_args()
