@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 模拟训练 · 大学生智能选赛与备赛助手</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/plans.css">
+  <link rel="stylesheet" href="/practice.css">
+  <script src="/practice.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="wrap header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i></span>大学生智能选赛与备赛助手</a>
+    <nav aria-label="主导航"><a href="/#list">赛事目录</a><a href="/select">AI 智能选赛</a><a href="/plans" aria-current="page">我的备赛</a><a href="/admin">赛事管理</a></nav>
+  </div></header>
+  <main class="wrap planner">
+    <div class="bread"><a id="back" href="/plans">← 我的备赛</a><a href="#history">查看训练记录 ↓</a></div>
+    <section class="banner">
+      <div><p class="kicker" id="context">我的备赛　/　专项练习</p><h1>AI 模拟训练</h1>
+        <p id="intro">选一场比赛，练一道题。提交答案后，查看错在哪里、下一步怎么练。</p></div>
+      <svg viewBox="0 0 180 112" aria-hidden="true" fill="none" stroke="currentColor">
+        <path d="M13 93H169M32 11V104M32 30H157M32 62H157M73 12V93M115 12V93M157 12V93" opacity=".24"/>
+        <path d="M32 85L73 55L115 63L157 20" stroke="#ffda90" stroke-width="3"/>
+        <g fill="#173b92" stroke="#ffda90" stroke-width="3"><circle cx="32" cy="85" r="4"/><circle cx="73" cy="55" r="4"/><circle cx="115" cy="63" r="4"/></g>
+        <circle cx="157" cy="20" r="13" stroke="#ffda90"/><path d="M150 20l5 5 10-11" stroke="#ffda90" stroke-width="2"/>
+      </svg>
+    </section>
+    <p id="loading" role="status">正在读取练习…</p>
+    <div class="studio" id="studio" hidden>
+      <div>
+        <section id="setup" hidden>
+          <h2>今天练什么？</h2>
+          <form id="generate" method="post">
+            <fieldset id="options">
+              <label id="chooser">选择比赛<select id="event" required></select></label>
+              <div id="task-info" hidden><h3 id="action"></h3><p id="check"></p></div>
+              <fieldset class="levels"><legend>练习难度</legend>
+                <label><input type="radio" name="level" value="基础" checked>基础</label>
+                <label><input type="radio" name="level" value="进阶">进阶</label>
+                <label><input type="radio" name="level" value="挑战">挑战</label>
+              </fieldset>
+              <label>想重点练什么？<span class="muted">（选填）</span>
+                <textarea id="notes" maxlength="300" rows="3" placeholder="例如，第一次参赛，希望从基础题开始。"></textarea>
+              </label>
+              <p class="fine">出题会结合赛事、所选任务、练习要求和最近一次同类练习的建议。题目是 AI 原创模拟题。</p>
+              <button class="primary" type="submit">生成一道练习题 →</button>
+            </fieldset>
+          </form>
+        </section>
+        <article id="exercise" hidden>
+          <p id="meta"></p><h2 tabindex="-1" id="topic"></h2>
+          <p class="copy" id="question"></p>
+          <div class="criteria"><h3>作答要求</h3><p class="copy" id="criteria"></p></div>
+          <form method="post" id="submit-answer">
+            <fieldset id="answer-area">
+              <div class="split"><label for="answer">你的答案</label><span class="muted" id="length"></span></div>
+              <textarea id="answer" maxlength="6000" required rows="8" spellcheck="false" placeholder="写下答案和推理过程，也可以粘贴代码。"></textarea>
+              <p class="fine">提交后，原题和答案会发送至 DeepSeek 评价。编程题只分析代码，不会执行。</p>
+              <div class="actions"><button type="submit" class="primary">提交答案并查看评价 →</button>
+                <a id="skip" href="/practice">换一道题</a></div>
+            </fieldset>
+          </form>
+          <section id="result" hidden>
+            <div class="split"><h2 id="verdict" tabindex="-1"></h2><span id="saved" class="muted"></span></div>
+            <p id="feedback" class="copy"></p>
+            <h3>错误分析</h3><p class="copy" id="analysis"></p>
+            <h3>参考解法</h3><p class="copy" id="reference"></p>
+            <h3>下一步怎么练</h3><p class="copy" id="next"></p>
+            <div class="actions"><button class="primary" id="redo">修改后再练</button><a id="again" href="/practice">换一道题 →</a></div>
+          </section>
+          <section id="attempt-log" hidden><h2>本题作答记录</h2><div id="attempts"></div></section>
+        </article>
+        <p id="busy" role="status" hidden></p>
+        <div id="problem" role="alert" hidden><p></p><a href="/practice">返回模拟训练</a></div>
+        <p class="fine" id="privacy">练习资料由 DeepSeek 处理，请勿填写个人隐私。题目和已评价的作答保存在本机，打卡仍由你在计划里确认。</p>
+      </div>
+      <aside id="history">
+        <div class="split"><h2>训练记录</h2><span id="count" class="muted"></span></div>
+        <label id="filter-wrap" hidden><input id="filter" type="checkbox" checked>只看当前任务</label>
+        <p class="muted" id="empty"></p>
+        <div id="records"></div><a class="other" href="/practice">自由选赛练习 →</a>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

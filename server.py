@@ -19,11 +19,13 @@ from benefits import contact_email, save_contact, make_benefits
 from student import render_home, render_student
 from competition_qa import QAError, answer
 import plans
+import practice
 import reschedule
 from selection import selection_options, recommend
 
 
-ASSETS = {"/plans.js": "text/javascript", "/plans.css": "text/css",
+ASSETS = {"/practice.js": "text/javascript", "/practice.css": "text/css",
+          "/plans.js": "text/javascript", "/plans.css": "text/css",
           "/selection.js": "text/javascript", "/selection.css": "text/css", "/compass.svg": "image/svg+xml",
           "/settings.js": "text/javascript", "/app.png": "image/png", "/ask.js": "text/javascript", "/style.css": "text/css", "/admin.css": "text/css", "/admin.js": "text/javascript",
           "/demand-surface.png": "image/png", "/admin": "text/html", "/admin/": "text/html"}
@@ -115,11 +117,19 @@ class Handler(BaseHTTPRequestHandler):
         detail = re.fullmatch(r"/events/([1-9][0-9]{0,17})/?", path)
         ask = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})/ask", path)
         item = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})", path)
+        exercise = re.fullmatch(r"/api/practice/([1-9][0-9]{0,17})", path)
         adjustment = re.fullmatch(r"/api/plans/([1-9][0-9]{0,17})/(preview|restore|confirm)", path)
         plan = re.fullmatch(r"/api/plans/([1-9][0-9]{0,17})", path)
         event_id = int(item[1]) if item else 1
         try:
             if self.command == "GET":
+                if path in ("/practice", "/practice/"):
+                    return self.reply(200, (ROOT / "practice.html").read_bytes(), "text/html")
+                if path == "/api/practice":
+                    return self.reply(200, practice.library(self.server.database))
+                if exercise:
+                    with closing(sqlite3.connect(self.server.database)) as db:
+                        return self.reply(200, practice.record(db, int(exercise[1])))
                 if path in ("/plans", "/plans/"):
                     return self.reply(200, (ROOT / "plans.html").read_bytes(), "text/html")
                 if path == "/api/plans":
@@ -168,6 +178,10 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("表单格式不正确。")
                 if desktop and path == "/api/settings" and self.command == "POST":
                     return self.reply(200, key_store.update(payload))
+                if path == "/api/practice" and self.command == "POST":
+                    return self.reply(201, practice.generate(self.server.database, payload, desktop))
+                if exercise and self.command == "POST":
+                    return self.reply(200, practice.grade(self.server.database, int(exercise[1]), payload, desktop))
                 if path == "/api/plans" and self.command == "POST":
                     return self.reply(201, plans.generate(self.server.database, payload, desktop))
                 if adjustment and self.command == "POST":

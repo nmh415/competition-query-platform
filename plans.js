@@ -191,7 +191,8 @@ function showPlan(plan, message) {
   $("strategy").textContent = plan.strategy;
   $("weeks").replaceChildren(...weeks.map((w,i) => {
     const row = el("details","","week");
-    row.open = i === (first === -1 ? 0 : first);
+    const target = Number(params.get("task"));
+    row.open = target ? w.tasks.some(t => t.taskId === target) : i === (first === -1 ? 0 : first);
     const header = el("summary");
     const title = el("div");
     const mins = w.tasks.reduce((total,t)=>total+t.minutes,0);
@@ -215,7 +216,13 @@ function showPlan(plan, message) {
       text.append(el("strong",t.action), el("span","完成标准　" + t.check,"muted"));
       if (t.tip) text.append(el("span","练习建议　" + t.tip, "tip"));
       label.append(box,text,el("span",duration(t.minutes),"duration"));
-      tasks.append(label);
+      const line = el("div","","task-line");
+      const practice = el("a","开始训练 →","practice-link");
+      practice.onclick = event => { if (saving) event.preventDefault(); };
+      practice.href = "/practice?plan=" + plan.id + "&task=" + t.taskId;
+      practice.setAttribute("aria-label","开始训练，" + t.action);
+      line.append(label, practice);
+      tasks.append(line);
     });
     row.append(tasks);
     row.ontoggle = expandLabel;
@@ -223,6 +230,11 @@ function showPlan(plan, message) {
   }));
   $("detail").hidden = false;
   updateProgress(message);
+  if (params.has("task")) {
+    const task = Number(params.get("task"));
+    const link = Array.from($("weeks").querySelectorAll(".practice-link")).find(a => a.href.endsWith("&task="+task));
+    link?.scrollIntoView({block:"center"});
+  }
   expandLabel();
 }
 

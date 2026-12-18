@@ -73,13 +73,16 @@ def seed_catalogue(db):
     db.execute("CREATE TABLE IF NOT EXISTS catalogue_updates (name TEXT PRIMARY KEY)")
     key = "2026-cross-disciplinary"
     if db.execute("SELECT 1 FROM catalogue_updates WHERE name=?", (key,)).fetchone():
+        update = db.execute("INSERT OR IGNORE INTO catalogue_updates VALUES ('personal-score-labels')")
+        if update.rowcount:
+            catalogue_seed.update_personal_scores(db)
         return
     for item in catalogue_seed.entries():
         exists = db.execute("SELECT 1 FROM competitions WHERE name=? AND edition=?",
                             (item["name"], item["edition"])).fetchone()
         if not exists:
             insert_event(db, validate(item, creating=True))
-    db.execute("INSERT INTO catalogue_updates VALUES (?)", (key,))
+    db.execute("INSERT INTO catalogue_updates VALUES (?), ('personal-score-labels')", (key,))
 
 
 def initialize_features(db):
@@ -89,6 +92,14 @@ def initialize_features(db):
     db.execute("""CREATE TABLE IF NOT EXISTS prep_previous (
         plan_id INTEGER PRIMARY KEY REFERENCES prep_plans(id) ON DELETE CASCADE,
         content TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS practice_questions (
+        id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES competitions(id),
+        plan_id INTEGER REFERENCES prep_plans(id), task_id INTEGER, request_id TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL, created TEXT NOT NULL, content TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS practice_attempts (
+        id INTEGER PRIMARY KEY, question_id INTEGER NOT NULL REFERENCES practice_questions(id),
+        request_id TEXT NOT NULL, answer TEXT NOT NULL, review TEXT NOT NULL, created TEXT NOT NULL,
+        UNIQUE(question_id, request_id))""")
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='competition_requirements'").fetchone():
         return
     db.execute("""CREATE TABLE competition_requirements (

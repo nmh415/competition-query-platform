@@ -40,6 +40,26 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(rows[3]["name"], "改名后")
         self.assertEqual(rows[3]["requirements"]["hours"], 2)
 
+    def test_personal_score_labels_and_upgrade(self):
+        event.initialize(self.path)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            for eid, score in ((3, "省级三等奖加 1.5 分"), (4, "二等奖加 2 分")):
+                page = render_student(event.read_event(db, eid))
+                self.assertNotIn("推免公示", page)
+                self.assertIn(score, page)
+                self.assertIn("往届计分明细", page)
+                db.commit()
+            db.execute("DELETE FROM catalogue_updates WHERE name='personal-score-labels'")
+            db.execute("UPDATE competitions SET benefits=? WHERE id=3",
+                       ("武理工往届参考 · A3 类个人赛。计算机与人工智能学院 2027 届推免公示中，"
+                        "软件赛省级三等奖计 1.5 分。\n保研加分\n自定义条款",))
+            db.execute("UPDATE competitions SET benefits='自定义说明' WHERE id=4")
+        event.initialize(self.path)
+        event.initialize(self.path)
+        with closing(sqlite3.connect(self.path)) as db:
+            rows = db.execute("SELECT benefits,revision FROM competitions WHERE id IN (3,4) ORDER BY id").fetchall()
+            self.assertEqual(rows, [("A3 类个人赛 · 往届参考\n保研加分\n自定义条款", 2), ("自定义说明", 1)])
+
     def test_search_details_and_skills(self):
         event.initialize(self.path)
         opts = selection_options(self.path)

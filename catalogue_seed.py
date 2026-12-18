@@ -15,15 +15,40 @@ def requirements(area, majors, hours, **skills):
                 skills=[dict(name=name, level=level) for name, level in skills.items()])
 
 
-def personal_scores(grade, example):
-    # 沿用原项目的历史量表，公示实例单独说明。
+SCORE_URL = "https://ai.whut.edu.cn/bksjy/tzgg/202609/t20260911_1417180.shtml"
+SCORE_LABEL = "往届计分明细"
+
+
+def score_heading(grade):
+    return f"{grade} 类个人赛 · 往届参考"
+
+
+def personal_scores(grade):
     rubric = make_benefits(grade, 1).split("\n", 1)[1]
-    return (f"武理工往届参考 · {grade} 类个人赛。{example}\n" + rubric)
+    return f"{score_heading(grade)}\n{rubric}"
+
+
+def update_personal_scores(db):
+    """Remove only the original sample sentences. Keep edited rules and links."""
+    old_title = "武汉理工大学 · 计算机与人工智能学院 2027 届推免公示（含计分明细）"
+    examples = {
+        "LQB": ("A3", "软件赛省级三等奖计 1.5 分。"),
+        "NECCS": ("B1", "一、二、三等奖分别计 3、2、1.5 分。"),
+    }
+    for abbr, (grade, example) in examples.items():
+        old = f"武理工往届参考 · {grade} 类个人赛。计算机与人工智能学院 2027 届推免公示中，{example}"
+        for eid, body in db.execute("SELECT id,benefits FROM competitions WHERE abbr=?", (abbr,)):
+            header, newline, rules = body.partition("\n")
+            change = db.execute("""UPDATE resources SET name=? WHERE event_id=? AND kind='school'
+                                   AND url=? AND name=?""", (SCORE_LABEL, eid, SCORE_URL, old_title))
+            if header == old:
+                body = score_heading(grade) + newline + rules
+            if header == old or change.rowcount:
+                db.execute("UPDATE competitions SET benefits=?,revision=revision+1 WHERE id=?", (body, eid))
 
 
 def entries():
-    whut = link("武汉理工大学 · 计算机与人工智能学院 2027 届推免公示（含计分明细）",
-                "https://ai.whut.edu.cn/bksjy/tzgg/202609/t20260911_1417180.shtml")
+    whut = link(SCORE_LABEL, SCORE_URL)
     common = dict(school_signup="待补充", school_award="待补充", school=[whut])
     yield dict(
         **common, name="蓝桥杯全国大学生软件和信息技术大赛", abbr="LQB",
@@ -49,7 +74,7 @@ def entries():
             link("中国石油大学（北京）克拉玛依校区 · 大赛通知及附件", "https://www.cupk.edu.cn/szxy/c/2026-11-16/539755.shtml"),
             link("云南大学教务处 · 程序设计组别说明", "https://jwc.ynu.edu.cn/info/1009/4415.htm"),
         ],
-        benefits=personal_scores("A3", "计算机与人工智能学院 2027 届推免公示中，软件赛省级三等奖计 1.5 分。"),
+        benefits=personal_scores("A3"),
         requirements=requirements("计算机与人工智能", "计算机、软件工程、电子信息及其他喜欢编程的专业", 6,
                                   编程能力="比较熟练", 算法基础="了解基础", 代码调试="了解基础"),
     )
@@ -75,7 +100,7 @@ def entries():
             link("南京农业大学外国语学院 · 全国竞赛类别、题型和评奖说明", "https://foreign.njau.edu.cn/info/1053/7158.htm"),
             link("全国大学生英语竞赛官网 · 样题与通知", "https://www.chinaneccs.cn/"),
         ],
-        benefits=personal_scores("B1", "计算机与人工智能学院 2027 届推免公示中，一、二、三等奖分别计 3、2、1.5 分。"),
+        benefits=personal_scores("B1"),
         requirements=requirements("英语与语言表达", "英语、翻译及其他专业，按学段和专业选择类别", 4,
                                   英语基础="比较熟练", 听力理解="了解基础", 阅读理解="了解基础", 写作能力="了解基础"),
     )

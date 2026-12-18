@@ -67,7 +67,15 @@ progress::-webkit-progress-value { background:var(--blue); }
 .tasks { padding:14px 0 12px 108px; border-bottom:1px solid var(--rule); }
 .task { display:grid; grid-template-columns:auto 1fr auto; align-items:start; cursor:pointer; gap:12px; font-weight:400; padding:15px 0; }
 .task input { width:21px; height:21px; margin-top:3px; }
-.task + .task { border-top:1px dashed var(--rule); }
+.practice-access { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:20px; margin-bottom:14px; font-size:15px; font-weight:600; }
+.task-line { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; column-gap:24px; }
+.practice-link { font-size:15px; font-weight:650; padding-block:10px; text-underline-offset:4px; }
+@media(max-width:760px) {
+  .task-line { display:block; }
+  .task-line .task { padding-bottom:0; }
+  .practice-link { display:inline-block; margin-left:31px; }
+}
+.task-line + .task-line { border-top:1px dashed var(--rule); }
 .task .muted { display:block; margin-top:4px; }
 .task:has(:checked) strong { text-decoration:line-through; color:var(--muted); }
 .duration { font-size:14px; color:var(--blue); }
