@@ -22,17 +22,17 @@ async function settings(payload) {
       help.textContent = "请在原 Windows 账户下打开，或重新保存密钥。";
     } else if (result.local === "saved") {
       state.textContent = "已保存本机密钥";
-      help.textContent = "新密钥保存后立即生效。" + (result.environment ? "移除后将恢复使用环境变量中的密钥。" : "移除后将暂停赛事问答。");
+      help.textContent = "新密钥保存后立即生效。" + (result.environment ? "移除后将恢复使用环境变量中的密钥。" : "移除后将暂停所有 AI 功能。");
     } else if (result.environment) {
       state.textContent = "使用环境变量";
       help.textContent = "已读取 DEEPSEEK_API_KEY。保存本机密钥后优先使用新密钥，不会修改系统环境变量。";
     } else {
       state.textContent = "未配置";
-      help.textContent = "不配置密钥也可以查找比赛、查看资料和管理赛事。";
+      help.textContent = "不配置密钥也可以查找比赛、查看资料和打卡。";
     }
     if (payload) {
       input.value = "";
-      feedback.textContent = payload.clear ? "已移除本机密钥。" : "已加密保存。可在赛事详情页提问，确认密钥是否有效。";
+      feedback.textContent = payload.clear ? "已移除本机密钥。" : "已加密保存。下次使用 AI 功能时将使用新密钥。";
     }
   } catch (error) {
     if (!payload) state.textContent = "读取失败";

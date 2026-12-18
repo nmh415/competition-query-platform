@@ -1,24 +1,50 @@
-# 大学生智能选赛与备赛助手 · 第一轮
+# 第六轮 · 学生端和云端赛事目录
 
-## 使用
+本轮改动在源码中生效。第五轮安装包和已安装的程序保持原样。学生端主导航保留查询、选赛、计划、训练和设置，关闭本机赛事编辑接口。原网页版的管理入口仍可维护网页本地数据，无法发布到公共目录。
 
-在 Windows 10/11 x64 运行 ContestAssistant-1.0-Setup-x64.exe。向导会创建桌面和开始菜单快捷方式，完成后可直接启动。缺少 WebView2 时，安装程序需要联网让微软引导程序补装。应用内查询和编辑使用本机数据库，赛事问答和外部通知需要联网。
+## 接入正式站点
 
-- 在首页搜索“数学”“数学建模”或“CMC”，点击赛事行进入对应详情。
-- 右上角“赛事管理”可登录、编辑或新增。新电脑的首次使用者自行设置管理密码。已有管理密码的数据库继续使用原密码。
-- 右上角“应用设置”可保存或移除 DeepSeek 密钥，保存后下一次提问生效。状态只表示密钥来源和能否解密。是否有权限、余额和网络需实际提问确认。
-- 密钥使用 Windows DPAPI 按当前用户加密，存放在 %LOCALAPPDATA%\ContestAssistant\deepseek.dpapi。没有本机密钥时尝试读取 DEEPSEEK_API_KEY。移除操作不会修改已有环境变量。不要把密钥、数据目录或账号信息提交到仓库。
-- 桌面数据库是 %LOCALAPPDATA%\ContestAssistant\data\guide.sqlite3。旧网页启动方式继续使用项目 data 目录。两份库相互独立，此后请统一在桌面版修改。备份或更换数据库前请退出所有应用窗口，保留原文件，勿直接覆盖有新修改的数据库。
-- 卸载仅删除程序和快捷方式。用户数据保留在上述目录，若不再使用，建议先在设置中移除密钥，再另行备份或清理个人数据。
+独立部署配套的 Netlify 赛事后台。用文本编辑器打开本项目根目录下的 `cloud_site.txt`，只填一行正式站点根地址，例如 `https://your-site.netlify.app`。不要填管理密码、API 密钥、预览链接或路径。保存后用原 Python 环境运行 `python desktop.py`。留空可直接使用本机目录。以后重新打包时由构建脚本携带这个公开地址。
+
+学生端只向指定站点发送 GET /api/catalogue，不传本机学习记录。启动时、每小时及在设置里点击检查更新时后台查询，桌面主页自动刷新，已有详情页可重新打开。首次同步前自动在用户数据目录 data/backups 生成 guide-before-cloud 备份。公共赛事以云端为准，同步只改相应赛事、赛程、链接、能力建议和公开邮箱。计划、打卡、训练、管理员记录和密钥保留在本机。新增云端赛事从 10001 开始，同号本地自建赛事冲突时会拒绝更新。旧版本、缺失已同步赛事或无效数据不会替换缓存。
+
+上线前用未登录窗口核对公开目录，并在应用设置检查目录版本。请保持同一正式站点，避免版本倒退。回归测试使用 `python -m unittest discover`。
+
+---
+
+以下保留第五轮安装版说明，管理入口和安装包版本以该轮为准。
+
+# 大学生智能选赛与备赛助手 · Windows 2.0 测试版 1
+
+在 Windows 10/11 x64 上运行 `ContestAssistant-2.0-beta1-Setup-x64.exe`，完成后双击桌面快捷方式。安装包已包含 Python 运行环境。没有 WebView2 时，请联网让安装向导补装。测试安装包未进行代码签名，Windows 可能显示未知发布者。
+
+## 第一次使用
+
+- 在「赛事目录」搜索名称或简称，例如 CMC、大英赛、蓝桥杯，打开详情可直接制订计划或练题。
+- 在「AI 智能选赛」选择方向、填写能力自评和可用时间。进入推荐结果后，可将本次资料带入备赛计划。
+- 在「我的备赛」生成计划、勾选已完成任务，或预览调整并确认保存。恢复到上一个安排后，最新打卡仍然保留。首页显示最近创建且尚未完成的计划。
+- 点击任务旁的「开始训练」，也可以在「模拟训练」直接选比赛练习。题目先保存，作答经评价后会保留每次尝试。关窗前请先提交，未提交的文字没有写入数据库。编程题按文字分析，不执行代码。
+- 在「赛事管理」维护资料。新用户自行设置管理员密码，已有数据库沿用原密码。
+
+## 联网、费用和本地数据
+
+- 查询、管理资料、查看已有计划和训练记录、打卡可离线使用。外部通知和 AI 服务需要联网。
+- 在「应用设置」保存自己的 DeepSeek 密钥。优先使用 Windows 当前账户通过 DPAPI 加密的本机密钥，未配置时读取 `DEEPSEEK_API_KEY`。移除密钥不会修改环境变量。设置页只说明密钥来源和可读取状态，可用一次真实提问检查网络、权限和余额。
+- 使用 AI 时会按需发送赛事资料、个人情况、计划任务、问题或答案，费用由使用的密钥账户承担。不要输入个人隐私或密码。
+- 数据库位于 `%LOCALAPPDATA%\ContestAssistant\data\guide.sqlite3`，加密密钥位于 `%LOCALAPPDATA%\ContestAssistant\deepseek.dpapi`。卸载保留数据，勿分享或提交这些文件。网页版仍使用项目下的 `data` 目录，两份库独立，后续编辑不自动同步。
+
+## 从第一版升级
+
+先退出正在运行的窗口，保留旧安装包并备份数据。直接运行新版安装包，沿用原应用标识、安装目录和快捷方式。首次用新版打开旧桌面库时，应用会先在 `data\backups` 建立 SQLite 备份，再补充表和赛事资料。升级不会自动从其他目录导入网页数据库。切回旧版前请分别备份两个版本的数据。
 
 ## 源码运行与打包
 
-在 Windows x64 的 PowerShell 7 中，使用隔离的 Python 环境。本轮使用 Python 3.10.11、PyWebview 6.1、PyInstaller 6.17.0 和 Inno Setup 6.7.3。请勿使用 Python 3.10.0 进行打包。
+在 Windows x64 的 PowerShell 7 中，使用隔离的 Python 环境。测试环境使用 Python 3.10.11、PyWebview 6.1、PyInstaller 6.17.0 和 Inno Setup 6.7.3。请勿使用 Python 3.10.0 进行打包。
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-desktop.txt
-.\.venv\Scripts\python.exe -m unittest -v test_desktop
+.\.venv\Scripts\python.exe -m unittest discover -v
 .\.venv\Scripts\python.exe desktop.py
 ```
 
@@ -30,4 +56,4 @@ python -m venv .venv
 .\build.ps1 -Python .\.venv\Scripts\python.exe
 ```
 
-脚本按清单打包应用资源，校验微软 WebView2 引导程序的签名和中文语言文件的哈希值。编译器可从 Inno Setup 官方网站获取，中文语言资源来自 kira-96 的 Inno Setup 简体中文翻译。用 -AppOnly 可跳过安装包制作。最终只分发 dist\ContestAssistant-1.0-Setup-x64.exe，不需要复制构建目录、数据库或开发环境。
+脚本按清单打包应用资源，校验微软 WebView2 引导程序的签名和中文语言文件的哈希值。编译器可从 Inno Setup 官方网站获取，中文语言资源来自 kira-96 的 Inno Setup 简体中文翻译。用 -AppOnly 可跳过安装包制作。最终只分发 dist\ContestAssistant-2.0-beta1-Setup-x64.exe，不需要复制构建目录、数据库或开发环境。

@@ -1,4 +1,5 @@
 import argparse
+import catalogue_sync
 import key_store
 from contextlib import closing
 import hashlib
@@ -24,7 +25,8 @@ import reschedule
 from selection import selection_options, recommend
 
 
-ASSETS = {"/practice.js": "text/javascript", "/practice.css": "text/css",
+ASSETS = {"/desktop_ui.js": "text/javascript", "/desktop_ui.css": "text/css",
+          "/practice.js": "text/javascript", "/practice.css": "text/css",
           "/plans.js": "text/javascript", "/plans.css": "text/css",
           "/selection.js": "text/javascript", "/selection.css": "text/css", "/compass.svg": "image/svg+xml",
           "/settings.js": "text/javascript", "/app.png": "image/png", "/ask.js": "text/javascript", "/style.css": "text/css", "/admin.css": "text/css", "/admin.js": "text/javascript",
@@ -36,6 +38,7 @@ class LocalServer(ThreadingHTTPServer):
     def __init__(self, port, database, desktop=False):
         super().__init__(("127.0.0.1", port), Handler)
         self.database = database
+        self.sync = catalogue_sync.Sync(database, catalogue_sync.site()) if desktop else None
         self.launch_code = secrets.token_urlsafe(32) if desktop else None
         self.desktop_token = secrets.token_urlsafe(32) if desktop else None
         self.window_cookie = f"window_{self.server_port}"
@@ -62,6 +65,11 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False).encode("utf-8")
         elif isinstance(body, str):
             body = body.encode("utf-8")
+        if mime == "text/html" and self.server.desktop_token:
+            extras = (b'<link rel="stylesheet" href="/desktop_ui.css">'
+                      b'<script src="/desktop_ui.js" defer></script>')
+            body = body.replace('<a href="/admin">赛事管理</a>'.encode(), b"")
+            body = body.replace(b"</head>", extras + b"</head>", 1)
         self.send_response(status)
         self.send_header("Content-Type", mime if mime == "image/png" else mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -114,6 +122,12 @@ class Handler(BaseHTTPRequestHandler):
             token = self.token(self.server.window_cookie)
             if not token.isascii() or not hmac.compare_digest(token, self.server.desktop_token):
                 return self.reply(403, {"error": "请从桌面应用打开。"})
+            admin_route = (path.startswith("/admin") or path in ("/api/setup", "/api/login", "/api/logout",
+                    "/api/session", "/api/benefits", "/api/contact", "/api/event", "/api/events") or re.fullmatch(r"/api/events/[0-9]+",path))
+            if admin_route and self.command == "GET":
+                return self.reply(403, {"error":"公共赛事仅可在云端管理。"})
+            if path == "/api/sync" and self.command == "GET":
+                return self.reply(200, self.server.sync.status())
         detail = re.fullmatch(r"/events/([1-9][0-9]{0,17})/?", path)
         ask = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})/ask", path)
         item = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})", path)
@@ -151,7 +165,13 @@ class Handler(BaseHTTPRequestHandler):
                 with closing(sqlite3.connect(self.server.database)) as db:
                     if path in ("/", "/index.html"):
                         query = parse_qs(parsed.query).get("q", [""])[0].strip()
-                        return self.reply(200, render_home(summaries(db, query), query, desktop, contact_email(db)), "text/html")
+                        db.execute("BEGIN")
+                        page = render_home(summaries(db, query), query, desktop, contact_email(db))
+                        if desktop:
+                            has_version = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cloud_catalogue'").fetchone()
+                            version = db.execute("SELECT version FROM cloud_catalogue").fetchone()[0] if has_version else 0
+                            page = page.replace("</head>", f'<meta name="catalogue-version" content="{version}"></head>')
+                        return self.reply(200, page, "text/html")
                     if detail:
                         return self.reply(200, render_student(public_event(read_event(db, int(detail[1]))), contact_email(db)), "text/html")
                     if path == "/api/session":
@@ -176,6 +196,11 @@ class Handler(BaseHTTPRequestHandler):
                 payload = json.loads(self.rfile.read(length).decode("utf-8"))
                 if not isinstance(payload, dict):
                     raise ValueError("表单格式不正确。")
+                if desktop and admin_route:
+                    return self.reply(403, {"error":"公共赛事仅可在云端管理。"})
+                if desktop and path == "/api/sync" and self.command == "POST":
+                    self.server.sync.check()
+                    return self.reply(200, self.server.sync.status())
                 if desktop and path == "/api/settings" and self.command == "POST":
                     return self.reply(200, key_store.update(payload))
                 if path == "/api/practice" and self.command == "POST":

@@ -1,9 +1,11 @@
-﻿#define Title "大学生智能选赛与备赛助手"
+#define Title "大学生智能选赛与备赛助手"
 [Setup]
 AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}
 AppName={#Title}
-AppVersion=1.0.0
-AppVerName={#Title} 1.0
+AppVersion=2.0.0.1
+VersionInfoVersion=2.0.0.1
+VersionInfoDescription={#Title} 2.0 测试版 1
+AppVerName={#Title} 2.0 测试版 1
 DefaultDirName={localappdata}\Programs\ContestAssistant
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -16,7 +18,7 @@ WizardStyle=modern
 SetupIconFile=app.ico
 UninstallDisplayIcon={app}\ContestAssistant.exe
 OutputDir=dist
-OutputBaseFilename=ContestAssistant-1.0-Setup-x64
+OutputBaseFilename=ContestAssistant-2.0-beta1-Setup-x64
 Compression=lzma2/fast
 SolidCompression=yes
 CloseApplications=yes
