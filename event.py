@@ -66,7 +66,10 @@ def store_requirements(db, event_id, requirements):
                (event_id, json.dumps(requirements, ensure_ascii=False)))
 
 
-def initialize_requirements(db):
+def initialize_features(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS prep_plans (
+        id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES competitions(id),
+        request_id TEXT NOT NULL UNIQUE, content TEXT NOT NULL)""")
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='competition_requirements'").fetchone():
         return
     db.execute("""CREATE TABLE competition_requirements (
@@ -128,7 +131,7 @@ def initialize(path):
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if version == 2:
-            initialize_requirements(db)
+            initialize_features(db)
             return
         if version != 0:
             raise RuntimeError("数据库版本不兼容。")
@@ -156,7 +159,7 @@ def initialize(path):
         if legacy:
             for table in ("milestone", "resource", "event"):
                 db.execute(f"DROP TABLE {table}")
-        initialize_requirements(db)
+        initialize_features(db)
         db.execute("PRAGMA user_version=2")
         return backup if legacy else None
 

@@ -7,6 +7,7 @@ param(
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath $PSScriptRoot
 $assets = "admin.css","admin.html","admin.js","style.css","ask.js","index.html","detail.html",
+          "plans.html","plans.js","plans.css",
           "selection.html","selection.js","selection.css","compass.svg",
           "settings.html","settings.js","cmc.json","demand-surface.png","app.png"
 $extra = foreach ($file in $assets) { "--add-data"; "$file;." }

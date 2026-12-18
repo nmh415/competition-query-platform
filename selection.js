@@ -156,14 +156,10 @@ function describe(event, main) {
     box.append(ref);
   }
   box.append(sources(event));
-  if (main) {
-    const next = node("div", "", "plan-next");
-    const button = node("button", "选择这场比赛，生成备赛计划");
-    button.type = "button";
-    button.disabled = true;
-    next.append(button, node("span", "即将开放"));
-    box.append(next);
-  }
+  const next = node("div", "", "plan-next");
+  const link = anchor("为这场比赛制订计划 →", "/plans?event=" + event.id);
+  next.append(link);
+  box.append(next);
   return box;
 }
 

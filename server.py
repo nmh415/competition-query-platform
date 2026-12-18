@@ -18,10 +18,12 @@ from event import ROOT, Conflict, initialize, insert_event, read_event, save_eve
 from benefits import contact_email, save_contact, make_benefits
 from student import render_home, render_student
 from competition_qa import QAError, answer
+import plans
 from selection import selection_options, recommend
 
 
-ASSETS = {"/selection.js": "text/javascript", "/selection.css": "text/css", "/compass.svg": "image/svg+xml",
+ASSETS = {"/plans.js": "text/javascript", "/plans.css": "text/css",
+          "/selection.js": "text/javascript", "/selection.css": "text/css", "/compass.svg": "image/svg+xml",
           "/settings.js": "text/javascript", "/app.png": "image/png", "/ask.js": "text/javascript", "/style.css": "text/css", "/admin.css": "text/css", "/admin.js": "text/javascript",
           "/demand-surface.png": "image/png", "/admin": "text/html", "/admin/": "text/html"}
 LOGIN_DURATION = 8 * 3600
@@ -112,9 +114,17 @@ class Handler(BaseHTTPRequestHandler):
         detail = re.fullmatch(r"/events/([1-9][0-9]{0,17})/?", path)
         ask = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})/ask", path)
         item = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})", path)
+        plan = re.fullmatch(r"/api/plans/([1-9][0-9]{0,17})", path)
         event_id = int(item[1]) if item else 1
         try:
             if self.command == "GET":
+                if path in ("/plans", "/plans/"):
+                    return self.reply(200, (ROOT / "plans.html").read_bytes(), "text/html")
+                if path == "/api/plans":
+                    return self.reply(200, plans.library(self.server.database))
+                if plan:
+                    with closing(sqlite3.connect(self.server.database)) as db:
+                        return self.reply(200, plans.get_plan(db, int(plan[1])))
                 if path in ("/select", "/select/"):
                     return self.reply(200, (ROOT / "selection.html").read_bytes(), "text/html")
                 if path == "/api/selection/options":
@@ -156,6 +166,11 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("表单格式不正确。")
                 if desktop and path == "/api/settings" and self.command == "POST":
                     return self.reply(200, key_store.update(payload))
+                if path == "/api/plans" and self.command == "POST":
+                    return self.reply(201, plans.generate(self.server.database, payload, desktop))
+                if plan and self.command == "PUT":
+                    with closing(sqlite3.connect(self.server.database)) as db:
+                        return self.reply(200, plans.check_in(db, int(plan[1]), payload))
                 if path == "/api/selection" and self.command == "POST":
                     return self.reply(200, recommend(self.server.database, payload, desktop))
                 if ask and self.command == "POST":

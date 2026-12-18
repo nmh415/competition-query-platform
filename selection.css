@@ -74,7 +74,9 @@
 .evidence a { font-size:14px; }
 .evidence a:first-child { font-weight:650; }
 .plan-next { gap:12px; margin:20px 0 8px; }
-.plan-next button { color:#263b5b; background:#e0e5eb; border:1px solid #aeb9c9; min-height:44px; padding:7px 14px; }
+.plan-next a { display:inline-flex; align-items:center; min-height:44px; padding:8px 17px; color:white; background:var(--blue); font-weight:600; text-decoration:none; }
+.plan-next a:hover { background:#112e72; }
+@media (max-width:930px) { .masthead .header-inner { flex-wrap:wrap; } .masthead nav { flex-wrap:wrap; } }
 .plan-next span, .eyebrow { font-size:14px; }
 .compare-hint { margin:8px 0 15px; }
 .compare .section-head { display:flex; justify-content:space-between; flex-wrap:wrap; }
