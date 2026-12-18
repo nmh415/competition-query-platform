@@ -107,6 +107,7 @@ def render_student(data, email=""):
     main = page.find("body/main")
     main.remove(main.find("p[@id='offline-note']"))
     page.find(".//form[@id='ask-form']").set("action", f"/api/events/{data['id']}/ask")
+    page.find(".//footer/span/span").tail = " " + data["edition"]
     cover = page.find(".//section[@class='cover']")
     page.find("head/title").text = f"{data['name']} · {data['edition']} · 大学生智能选赛与备赛助手"
     page.find("head/meta[@name='description']").set("content", data["intro"])
@@ -116,6 +117,10 @@ def render_student(data, email=""):
     if data["name"].startswith("全国大学生"):
         title.text = "全国大学生"
         node(title, "br").tail = data["name"][5:]
+    elif "大学生" in data["name"]:
+        prefix, term, subject = data["name"].partition("大学生")
+        title.text = prefix + term
+        node(title, "span", subject, **{"class": "title-subject"})
     else:
         title.text = data["name"]
     edition = cover.find(".//div[@class='edition']")
@@ -135,6 +140,7 @@ def render_student(data, email=""):
             node(diagram,"i")
             node(fig,"figcaption","单位圆　x² + y² = 1")
         else:
+            page.find(".//textarea[@id='ask-input']").set("placeholder", "例如：我适合哪个组别？需要提前准备什么？")
             cover.remove(fig)
             cover.set("class", "cover cover-simple")
         for el in list(guide)[1:]:
@@ -162,6 +168,8 @@ def render_student(data, email=""):
                 source = next(iter(data["official"]), None)
                 link.text = "赛事通知 "
             if source:
+                if data["layout"] == "general" and link.get("data-source") == "schedule":
+                    link.text = source["name"] + " "
                 link.set("href", source["url"])
             elif parent.tag == "small":
                 parent.remove(link)

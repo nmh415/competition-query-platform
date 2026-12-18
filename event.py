@@ -1,6 +1,6 @@
 """SQLite storage, migration and validation for the local competition directory."""
 from contextlib import closing
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -10,6 +10,9 @@ import xml.etree.ElementTree as ET
 
 from skills import EXAMPLES, EXPLORE, LEVELS
 from benefits import example_benefits
+import catalogue_seed
+
+BEIJING = timezone(timedelta(hours=8))
 
 ROOT = Path(__file__).resolve().parent
 MODELING_INFO = dict(name="全国大学生数学建模竞赛", abbr="CUMCM", edition="2026 高教社杯",
@@ -64,6 +67,19 @@ def store_requirements(db, event_id, requirements):
     db.execute("""INSERT INTO competition_requirements(event_id, config) VALUES (?,?)
                   ON CONFLICT(event_id) DO UPDATE SET config=excluded.config""",
                (event_id, json.dumps(requirements, ensure_ascii=False)))
+
+
+def seed_catalogue(db):
+    db.execute("CREATE TABLE IF NOT EXISTS catalogue_updates (name TEXT PRIMARY KEY)")
+    key = "2026-cross-disciplinary"
+    if db.execute("SELECT 1 FROM catalogue_updates WHERE name=?", (key,)).fetchone():
+        return
+    for item in catalogue_seed.entries():
+        exists = db.execute("SELECT 1 FROM competitions WHERE name=? AND edition=?",
+                            (item["name"], item["edition"])).fetchone()
+        if not exists:
+            insert_event(db, validate(item, creating=True))
+    db.execute("INSERT INTO catalogue_updates VALUES (?)", (key,))
 
 
 def initialize_features(db):
@@ -135,6 +151,7 @@ def initialize(path):
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if version == 2:
             initialize_features(db)
+            seed_catalogue(db)
             return
         if version != 0:
             raise RuntimeError("数据库版本不兼容。")
@@ -163,15 +180,55 @@ def initialize(path):
             for table in ("milestone", "resource", "event"):
                 db.execute(f"DROP TABLE {table}")
         initialize_features(db)
+        seed_catalogue(db)
         db.execute("PRAGMA user_version=2")
         return backup if legacy else None
 
 
+def availability(event, now):
+    """Stored dates are Beijing local time. A date without a clock includes the whole day."""
+    closed = bool(re.search(r"往届|已结束|已截止|已过期|已完赛|已关闭|已停办", event["status"]))
+    cutoff = ""
+    for row in event["dates"]:
+        if not row["at"] or not re.search("报名|报送|注册", row["label"]):
+            continue
+        if not re.search("截止|期限|结束|最晚", row["label"]):
+            continue
+        raw = row["at"]
+        if not cutoff or raw < cutoff:
+            cutoff = raw
+        end = datetime.fromisoformat(raw)
+        if len(raw) == 10:
+            end += timedelta(days=1)
+        closed |= now >= end
+    return {"closed": closed, "cutoff": cutoff.replace("T", " "),
+            "status": "报名已截止 · 备战下一届" if closed else (event["status"] or "报名安排待公布")}
+
+
+def public_event(event, now=None):
+    """Keep the administrator's label intact while expiring open registrations."""
+    if event["status"].endswith("报名中"):
+        now = now or datetime.now(BEIJING).replace(tzinfo=None)
+        if availability(event, now)["closed"]:
+            return {**event, "status": event["status"][:-3] + "报名已截止"}
+    return event
+
+
 def summaries(db, query=""):
     db.row_factory = sqlite3.Row
-    return [dict(r) for r in db.execute("""SELECT id,name,abbr,edition,status,intro,layout
-        FROM competitions WHERE instr(lower(name),lower(?)) OR instr(lower(abbr),lower(?)) ORDER BY id""",
-        (query.strip(), query.strip()))]
+    query = query.strip().lower()
+    aliases = {"NECCS": "大英赛", "国创赛": "互联网+", "LQB": "蓝桥杯全国软件和信息技术专业人才大赛"}
+    rows = []
+    for r in db.execute("SELECT id,name,abbr,edition,status,intro,layout FROM competitions ORDER BY id"):
+        if not any(query in s.lower() for s in (r["name"], r["abbr"], aliases.get(r["abbr"], ""))):
+            continue
+        item = dict(r)
+        if item["status"].endswith("报名中"):
+            item["dates"] = db.execute("SELECT label,at FROM milestones WHERE event_id=?", (item["id"],))
+            item = public_event(item)
+            del item["dates"]
+        rows.append(item)
+    return rows
 
 
 def read_event(db, event_id):

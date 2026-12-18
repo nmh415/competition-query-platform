@@ -65,11 +65,11 @@ class SelectionTests(unittest.TestCase):
         content = model.call_args.args[1]
         self.assertEqual(content["profile"]["能力自评"], p["abilities"])
         self.assertEqual(content["events"][-1]["requirements"], req)
-        self.assertEqual(len(content["events"]), 3)
+        self.assertEqual(len(content["events"]), 6)
         with closing(sqlite3.connect(self.db)) as db, db:
-            row = read_event(db, 3)
+            row = read_event(db, 6)
             row["requirements"]["hours"] = 6
-            save_event(db, 3, validate(row))
+            save_event(db, 6, validate(row))
         recommend(self.db, p)
         self.assertEqual(model.call_args.args[1]["events"][-1]["requirements"]["hours"], 6)
         for changes in ({"hours":True}, {"hours":0}, {"skills":req["skills"]*2}, {"directions":[]},
@@ -111,15 +111,15 @@ class SelectionTests(unittest.TestCase):
     @patch("selection.complete_json",side_effect=sample)
     def test_catalogue_updates_and_source_binding(self, model):
         result = recommend(self.db, PROFILE)
-        self.assertEqual(result["ranking"][0]["id"], 2)
-        self.assertEqual(result["ranking"][1]["teamFit"],"可单人参赛，也可组队")
+        self.assertEqual(result["ranking"][-2]["id"], 2)
+        self.assertEqual(result["ranking"][-1]["teamFit"],"可单人参赛，也可组队")
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("UPDATE resources SET url='https://example.org/test' WHERE event_id=2 AND position=0")
             db.execute("UPDATE competitions SET name='刚修改的比赛' WHERE id=2")
             insert_event(db,dict(initial_event(), name="新比赛",official=[],benefits=""))
         result = recommend(self.db, PROFILE)
-        extra, second, first = result["ranking"]
-        self.assertEqual((extra["id"], extra["sources"]), (3, []))
+        extra, *_, second, first = result["ranking"]
+        self.assertEqual((extra["id"], extra["sources"]), (6, []))
         self.assertEqual(second["name"],"刚修改的比赛")
         self.assertEqual(second["sources"][0]["url"],"https://example.org/test")
         self.assertIn("mcm.edu.cn",first["sources"][0]["url"])
@@ -127,7 +127,7 @@ class SelectionTests(unittest.TestCase):
 
     @patch("selection.complete_json")
     def test_invalid_model_values(self, model):
-        base = sample("",{"events":[{"id":1,"official":[1]},{"id":2,"official":[1]}]},False)
+        base = sample("",{"events":[{"id":i,"official":[1]} for i in range(1,6)]},False)
         for change in ({"id":99},{"id":1},{"id":True},{"fit":"100%"},
                        {"source_ids":[50]},{"source_ids":[]},{"source_ids":[True]},
                        {"hours":5},{"hours":0},{"reason":"立即报名"},{"gap":"https://example.org"}):
@@ -148,8 +148,8 @@ class SelectionTests(unittest.TestCase):
                 insert_event(db, dict(initial_event(), name=f"测试第{i}场"))
         result = recommend(self.db,PROFILE)
         seen = {e["id"] for c in model.call_args_list for e in c.args[1]["events"]}
-        self.assertEqual(seen,set(range(1,15)))
-        self.assertEqual(result["count"],14)
+        self.assertEqual(seen,set(range(1,18)))
+        self.assertEqual(result["count"],17)
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("DELETE FROM competitions")
         with self.assertRaisesRegex(QAError,"没有可比较"):

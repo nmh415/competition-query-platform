@@ -14,7 +14,7 @@ from threading import Lock
 import time
 from urllib.parse import parse_qs, urlsplit
 
-from event import ROOT, Conflict, initialize, insert_event, read_event, save_event, summaries, text_field, validate
+from event import ROOT, Conflict, initialize, insert_event, public_event, read_event, save_event, summaries, text_field, validate
 from benefits import contact_email, save_contact, make_benefits
 from student import render_home, render_student
 from competition_qa import QAError, answer
@@ -143,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
                         query = parse_qs(parsed.query).get("q", [""])[0].strip()
                         return self.reply(200, render_home(summaries(db, query), query, desktop, contact_email(db)), "text/html")
                     if detail:
-                        return self.reply(200, render_student(read_event(db, int(detail[1])), contact_email(db)), "text/html")
+                        return self.reply(200, render_student(public_event(read_event(db, int(detail[1]))), contact_email(db)), "text/html")
                     if path == "/api/session":
                         setup = not db.execute("SELECT 1 FROM administrator").fetchone()
                         return self.reply(200, {"setup": setup, "authenticated": self.signed_in()})
@@ -181,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
                 if ask and self.command == "POST":
                     question = text_field(payload, "question", "问题", 600)
                     with closing(sqlite3.connect(self.server.database)) as db:
-                        event = read_event(db, int(ask[1]))
+                        event = public_event(read_event(db, int(ask[1])))
                     return self.reply(200, answer(event, question, desktop))
                 with closing(sqlite3.connect(self.server.database)) as db:
                     if self.command == "POST" and path in ("/api/setup", "/api/login"):

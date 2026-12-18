@@ -97,7 +97,7 @@ class DesktopTests(unittest.TestCase):
     def test_clean_install(self):
         with closing(sqlite3.connect(self.db)) as db:
             self.assertFalse(db.execute("SELECT 1 FROM administrator").fetchone())
-            self.assertEqual([record["id"] for record in summaries(db)], [1, 2])
+            self.assertEqual([record["id"] for record in summaries(db)], [1, 2, 3, 4, 5])
 
 
 if __name__ == "__main__":
