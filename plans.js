@@ -196,7 +196,8 @@ function showPlan(plan, message) {
     const title = el("div");
     const mins = w.tasks.reduce((total,t)=>total+t.minutes,0);
     const timing = el("p", "", "timing muted");
-    timing.append(el("span",range(w.start,w.end)), el("span","练习 " + duration(mins) + " / 可用 " + duration(w.budgetMinutes)));
+    timing.append(el("span",range(w.start,w.end)));
+    if (w.tasks.length) timing.append(el("span","练习 " + duration(mins) + " / 可用 " + duration(w.budgetMinutes)));
     title.append(el("strong",w.focus), timing);
     const num = el("span","第 " + (i+1) + " 周","week-no");
     if (i === current) num.append(el("small","本周"));
@@ -212,6 +213,7 @@ function showPlan(plan, message) {
       box.dataset.task = j;
       const text = el("span");
       text.append(el("strong",t.action), el("span","完成标准　" + t.check,"muted"));
+      if (t.tip) text.append(el("span","练习建议　" + t.tip, "tip"));
       label.append(box,text,el("span",duration(t.minutes),"duration"));
       tasks.append(label);
     });
@@ -240,9 +242,12 @@ function updateProgress(message) {
     const count = w.tasks.filter(t=>t.done).length;
     done += count;
     total += w.tasks.length;
-    row.querySelector(".week-count").textContent = count === w.tasks.length ? "✓ 已完成" : count + " / " + w.tasks.length + " 项";
+    row.querySelector(".week-count").textContent = !w.tasks.length ? "无任务" : count === w.tasks.length ? "✓ 已完成" : count + " / " + w.tasks.length + " 项";
     row.querySelectorAll("input").forEach((input,j) => {input.checked = w.tasks[j].done;});
   });
+  $("change-plan").disabled = done === total;
+  $("restore-plan").hidden = !active.canRestore;
+  $("change-hint").textContent = done === total ? "所有任务已完成" : "仅重排未完成任务，预览后再保存。";
   $("overall").max = total;
   $("overall").value = done;
   $("percent").textContent = percent(done,total);
@@ -252,7 +257,7 @@ function updateProgress(message) {
 
 $("weeks").onchange = async ({target}) => {
   if (saving || target.type !== "checkbox") return;
-  const update = {week:Number(target.dataset.week), task:Number(target.dataset.task), done:target.checked};
+  const update = {revision:active.revision, week:Number(target.dataset.week), task:Number(target.dataset.task), done:target.checked};
   saving = true;
   $("problem").hidden = true;
   const boxes = $("weeks").querySelectorAll("input");
@@ -290,3 +295,223 @@ async function init() {
 }
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 init();
+
+let preview, changing = false;
+const allTasks = plan => plan.weeks.flatMap(w => w.tasks);
+const remaining = week => week.tasks.filter(t => !t.done);
+const minutesOf = tasks => tasks.reduce((sum,t) => sum + t.minutes, 0);
+
+function adjustmentTop() {
+  $("change-title").focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+
+function editTime() {
+  preview = null;
+  $("change-title").textContent = "AI 调整计划";
+  $("change-info").textContent = "告诉我接下来能投入多少时间，哪些练习需要优先安排。";
+  $("comparison").hidden = $("change-error").hidden = true;
+  $("change-form").hidden = false;
+  adjustmentTop();
+}
+
+function adjustLimits() {
+  const today = iso(new Date());
+  const weeks = [...active.weeks];
+  const overdue = weeks.filter(w=>w.end < today).flatMap(remaining).length;
+  const expired = weeks.at(-1).end < today;
+  if (expired) {
+    const end = new Date(today + "T12:00:00");
+    end.setDate(end.getDate()+6);
+    weeks.push({start:today, end:iso(end), tasks:[], budgetMinutes:240});
+  }
+  $("limits").replaceChildren(...weeks.map((week,i) => {
+    const past = week.end < today;
+    const spent = minutesOf(week.tasks.filter(t => t.done));
+    const label = el("label");
+    const caption = el("span", "第 " + (i+1) + " 周" + (week.start<=today && !past ? " · 本周" : ""));
+    caption.append(el("small",range(week.start,week.end)));
+    const input = el("input");
+    Object.assign(input,{type:"number", min:"0", max:String(Math.floor((10080-spent)*100/60)/100),
+      step:"any", inputMode:"decimal", required:true, disabled:past,
+      value:past ? "0" : String(Math.round((week.budgetMinutes-spent)*100/60)/100)});
+    input.setAttribute("aria-label","第 "+(i+1)+" 周剩余小时数");
+    label.append(caption,el("span",past ? "已结束" : remaining(week).length+" 项待办","muted"),input,el("span","小时"));
+    return label;
+  }));
+  $("late-note").textContent = (overdue ? "已过期的 " + overdue + " 项待办会一起补排。" : "") +
+    (expired ? "原计划已结束，本次增加一周补练，可在确认前查看。" : "时间按分钟计算，允许填写小数。");
+  displayTotal();
+}
+
+function availableMinutes() {
+  return Array.from($("limits").querySelectorAll("input"), input => Math.round(Number(input.value)*60));
+}
+function displayTotal() {
+  const total = availableMinutes().reduce((sum,x)=>sum+x,0);
+  $("capacity").textContent = total > 0 ? "剩余可用时间合计　" + duration(total) : "请至少为一周安排时间。";
+}
+$("limits").oninput = displayTotal;
+
+function setChanging(value, text="") {
+  changing = value;
+  $("change-loading").textContent = text;
+  $("change-loading").hidden = !value;
+  for (const id of ["change-fields","preview-plan","confirm-plan","back-plan","revise","discard"]) $(id).disabled = value;
+  if (value) {
+    $("change-error").hidden = true;
+    $("change-loading").scrollIntoView({block:"nearest"});
+  }
+}
+
+function openAdjustment(restore) {
+  if (saving || changing) return;
+  $("problem").hidden = $("detail").hidden = $("comparison").hidden = $("change-error").hidden = true;
+  $("adjustment").hidden = false;
+  $("change-event").textContent = active.name;
+  const tasks = allTasks(active);
+  const count = tasks.filter(t => t.done).length;
+  $("progress-note").textContent = "已打卡 " + count + " 项　·　待办 " + (tasks.length - count) + " 项";
+  if (restore) {
+    $("change-form").hidden = true;
+    $("change-title").textContent = "恢复上一版本";
+    $("change-info").textContent = "核对上一版的安排，确认后再恢复。";
+    adjustmentTop();
+    getPreview(true);
+  } else {
+    $("change-notes").value = "";
+    adjustLimits();
+    editTime();
+  }
+}
+
+function returnToDetail() {
+  if (changing) return;
+  preview = null;
+  $("adjustment").hidden = true;
+  $("detail").hidden = false;
+  $("title").focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+
+function changeError(err) {
+  $("change-error").querySelector("p").textContent = err.message;
+  $("change-error").hidden = false;
+  $("change-error").scrollIntoView({block:"center"});
+}
+
+async function getPreview(restore) {
+  if (changing) return;
+  const request = {revision:active.revision};
+  if (!restore) Object.assign(request,{notes:$("change-notes").value.trim(), minutes:availableMinutes()});
+  setChanging(true, restore ? "正在读取本地上一版本…" : "AI 正在核对打卡进度、重新安排任务，原计划保持不变…");
+  try {
+    preview = await api("/" + active.id + (restore ? "/restore" : "/preview"),"POST",request);
+    showComparison(preview.draft);
+  } catch (error) {
+    changeError(error);
+  } finally {
+    setChanging(false);
+  }
+}
+
+$("change-form").onsubmit = event => { event.preventDefault(); getPreview(false); };
+$("change-plan").onclick = () => openAdjustment(false);
+$("restore-plan").onclick = () => openAdjustment(true);
+$("revise").onclick = editTime;
+$("back-plan").onclick = $("discard").onclick = returnToDetail;
+$("reload-plan").onclick = () => location.reload();
+
+function byTask(plan) {
+  return new Map(plan.weeks.flatMap((w,i)=>w.tasks.map(t=>[t.taskId,{week:i, minutes:t.minutes}])));
+}
+
+function side(week,i,title,other,after) {
+  const box = el("div","",after ? "side proposed" : "side");
+  const head = el("div","","side-head");
+  head.append(el("strong",title), el("span",week ? duration(minutesOf(remaining(week))) : "—"));
+  box.append(head);
+  if (!week) {
+    box.append(el("p","此版本没有这一周。","muted"));
+    return box;
+  }
+  box.append(el("p",week.focus,"focus"));
+  const tasks = el("ul");
+  for (const t of week.tasks) {
+    const pair = other.get(t.taskId);
+    const li = el("li","",t.done ? "locked" : "");
+    const info = [];
+    if (t.done) info.push("✓ 已打卡");
+    if (pair.week !== i) info.push((after ? "来自" : "移至") + "第 " + (pair.week+1) + " 周");
+    if (after && t.minutes !== pair.minutes) info.push(duration(pair.minutes) + " → " + duration(t.minutes));
+    else info.push(duration(t.minutes));
+    li.append(el("p",t.action),el("small",info.join("　")));
+    if (t.tip && !t.done) li.append(el("p",t.tip,"muted"));
+    tasks.append(li);
+  }
+  if (week.tasks.length) box.append(tasks,el("p","成果　" + week.output,"muted"));
+  else box.append(el("p","不安排练习。","muted"));
+  return box;
+}
+
+function showComparison({plan,reason,restore}) {
+  const before = byTask(active), after = byTask(plan);
+  const moved = Array.from(before).filter(([id,t])=>t.week !== after.get(id).week).length;
+  const revised = Array.from(before).filter(([id,t])=>t.minutes !== after.get(id).minutes).length;
+  $("change-form").hidden = true;
+  $("comparison").hidden = false;
+  $("change-title").textContent = restore ? "恢复前后对比" : "调整前后对比";
+  $("change-info").textContent = moved + " 项换周，" + revised + " 项时长变化。下方每周合计只计算待办时间。";
+  $("why-title").textContent = restore ? "恢复说明" : "调整原因";
+  $("why").textContent = reason;
+  $("revise").hidden = restore;
+  $("confirm-plan").textContent = restore ? "确认恢复" : "确认保存";
+  $("confirm-hint").textContent = restore ? "恢复后将用掉此次回退机会，最新打卡状态不变。" :
+    "尚未保存。确认后保留一个可恢复的上一版本。";
+  const next = restore ? "恢复后" : "调整后";
+  const summary = el("div","","pair comparison-summary");
+  for (const [caption,version] of [["当前重点",active],[next+"的重点",plan]]) {
+    const col = el("div");
+    col.append(el("strong",caption),el("p",version.strategy));
+    summary.append(col);
+  }
+  const container = $("compare-weeks");
+  container.replaceChildren(summary);
+  for (let i=0;i<Math.max(active.weeks.length,plan.weeks.length);i++) {
+    const old = active.weeks[i], proposed = plan.weeks[i], week = old || proposed;
+    const row = el("details","","compare-week");
+    const header = el("summary");
+    const prior = old ? minutesOf(remaining(old)) : 0;
+    const following = proposed ? minutesOf(remaining(proposed)) : 0;
+    header.append(el("strong","第 " + (i+1) + " 周"),el("span",range(week.start,week.end),"muted"),
+      el("span",duration(prior) + " → " + duration(following),"delta"));
+    const columns = el("div","","pair");
+    columns.append(side(old,i,"当前安排",after,false),side(proposed,i,next,before,true));
+    row.open = !!(prior || following || !old || !proposed);
+    row.append(header,columns);
+    container.append(row);
+  }
+  adjustmentTop();
+}
+
+$("confirm-plan").onclick = async () => {
+  if (changing || !preview) return;
+  const restore = preview.draft.restore;
+  setChanging(true, "正在保存到本机…");
+  try {
+    const saved = await api("/"+active.id+"/confirm", "POST", preview);
+    returnToSaved(saved, restore);
+  } catch (error) {
+    changeError(error);
+  } finally {
+    setChanging(false);
+  }
+};
+
+function returnToSaved(saved, restore) {
+  preview = null;
+  $("adjustment").hidden = true;
+  showPlan(saved, restore ? "已恢复上一版本，最新打卡记录已保留。" : "新安排已保存，打卡记录已保留。");
+  window.scrollTo(0,0);
+  $("title").focus({preventScroll:true});
+}

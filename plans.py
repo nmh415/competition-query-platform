@@ -85,7 +85,27 @@ def validated_content(raw, schedule):
 def decode(row):
     if not row:
         raise QAError(404, "找不到这份计划，请返回“我的备赛”查看。")
-    return dict(id=row[0], eventId=row[1], **json.loads(row[2]))
+    plan = dict(id=row[0], eventId=row[1], **json.loads(row[2]))
+    plan.setdefault("revision", 0)
+    plan.setdefault("canRestore", False)
+    # Assign deterministic identities to older tasks without rewriting any records on startup.
+    for number, task in enumerate((t for w in plan["weeks"] for t in w["tasks"]), 1):
+        task.setdefault("taskId", number)
+    return plan
+
+
+def require_current(plan, revision):
+    if type(revision) is not int or plan["revision"] != revision:
+        raise QAError(409, "计划或打卡进度已变化，请刷新页面再操作。")
+
+
+def persisted(plan):
+    return json.dumps({k: v for k, v in plan.items() if k not in ("id", "eventId")}, ensure_ascii=False)
+
+
+def update_plan(db, plan):
+    plan["revision"] += 1
+    db.execute("UPDATE prep_plans SET content=? WHERE id=?", (persisted(plan), plan["id"]))
 
 
 def get_plan(db, plan_id):
@@ -154,10 +174,13 @@ def check_in(db, plan_id, data):
         # Read inside the write transaction so separate tabs cannot overwrite unrelated check-ins.
         db.execute("BEGIN IMMEDIATE")
         plan = get_plan(db, plan_id)
+        if "revision" in data or plan.get("reordered"):
+            require_current(plan, data.get("revision"))
         try:
-            plan["weeks"][week]["tasks"][task]["done"] = done
+            target = plan["weeks"][week]["tasks"][task]
         except IndexError:
             raise ValueError("这项任务不存在。") from None
-        content = {k: v for k, v in plan.items() if k not in ("id", "eventId")}
-        db.execute("UPDATE prep_plans SET content=? WHERE id=?", (json.dumps(content, ensure_ascii=False), plan_id))
+        if target["done"] != done:
+            target["done"] = done
+            update_plan(db, plan)
         return plan

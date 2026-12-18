@@ -19,6 +19,7 @@ from benefits import contact_email, save_contact, make_benefits
 from student import render_home, render_student
 from competition_qa import QAError, answer
 import plans
+import reschedule
 from selection import selection_options, recommend
 
 
@@ -114,6 +115,7 @@ class Handler(BaseHTTPRequestHandler):
         detail = re.fullmatch(r"/events/([1-9][0-9]{0,17})/?", path)
         ask = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})/ask", path)
         item = re.fullmatch(r"/api/events/([1-9][0-9]{0,17})", path)
+        adjustment = re.fullmatch(r"/api/plans/([1-9][0-9]{0,17})/(preview|restore|confirm)", path)
         plan = re.fullmatch(r"/api/plans/([1-9][0-9]{0,17})", path)
         event_id = int(item[1]) if item else 1
         try:
@@ -168,6 +170,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(200, key_store.update(payload))
                 if path == "/api/plans" and self.command == "POST":
                     return self.reply(201, plans.generate(self.server.database, payload, desktop))
+                if adjustment and self.command == "POST":
+                    result = reschedule.handle(self.server.database, int(adjustment[1]), adjustment[2], payload, desktop)
+                    return self.reply(200, result)
                 if plan and self.command == "PUT":
                     with closing(sqlite3.connect(self.server.database)) as db:
                         return self.reply(200, plans.check_in(db, int(plan[1]), payload))

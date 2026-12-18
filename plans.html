@@ -89,10 +89,56 @@
         <div class="completion"><strong id="percent"></strong><p id="count"></p><progress id="overall" aria-label="总任务完成进度"></progress></div>
       </div>
       <section class="part strategy"><h2>备赛重点</h2><p id="strategy"></p></section>
+      <div class="adjust-actions">
+        <button type="button" class="primary" id="change-plan">AI 调整计划</button>
+        <button type="button" class="plain" id="restore-plan" hidden>恢复上一版本</button>
+        <span class="muted" id="change-hint"></span>
+      </div>
       <div class="list-head"><h2>每周任务</h2><button type="button" class="plain" id="expand">全部展开</button></div>
       <p id="save-state" role="status"></p>
       <div id="weeks"></div>
       <div class="bottom"><a href="/plans">查看全部计划</a><a class="create" href="/plans?new=1">＋ 新建计划</a></div>
+    </section>
+    <section id="adjustment" hidden>
+      <div class="bread"><button type="button" id="back-plan" class="plain">← 返回原计划</button><span id="progress-note" class="muted"></span></div>
+      <div class="adjust-heading">
+        <p class="kicker" id="change-event"></p>
+        <h1 id="change-title" tabindex="-1">AI 调整计划</h1>
+        <p id="change-info"></p>
+      </div>
+      <form id="change-form" method="post">
+        <fieldset id="change-fields">
+          <section class="part">
+            <div><h2><span>01</span> 剩余时间</h2><p>填写每周还能投入的小时数，不含已打卡的时间。填 0 可暂停一周。</p></div>
+            <div><div id="limits"></div>
+              <p id="late-note" class="muted"></p>
+              <p id="capacity" aria-live="polite"></p>
+            </div>
+          </section>
+          <section class="part">
+            <div><h2><span>02</span> 调整要求</h2><p>选填，可以写遇到的困难、想保留的安排或想先练的内容。</p></div>
+            <div>
+              <label>接下来想怎么练？<textarea id="change-notes" maxlength="500" rows="4" placeholder="例如，下周要准备期末考试。数据分析还没练完，想先把这部分补上。"></textarea></label>
+              <p class="muted">生成预览时，DeepSeek 会收到本计划的任务、打卡情况和调整要求。请勿填写姓名、学号等个人信息。</p>
+            </div>
+          </section>
+        </fieldset>
+        <div class="bottom"><button type="submit" id="preview-plan">生成调整预览 →</button></div>
+      </form>
+      <p id="change-loading" role="status" hidden></p>
+      <div id="comparison" hidden>
+        <div class="explanation"><h2 id="why-title">为什么这样调整</h2><p id="why"></p></div>
+        <div id="compare-weeks"></div>
+        <div class="decision">
+          <p class="muted" id="confirm-hint"></p>
+          <div class="adjust-actions">
+            <button type="button" id="revise" class="plain">修改要求</button>
+            <button type="button" id="discard" class="plain">取消</button>
+            <button type="button" id="confirm-plan" class="primary">确认保存</button>
+          </div>
+        </div>
+      </div>
+      <div id="change-error" role="alert" hidden><p></p><button class="plain" type="button" id="reload-plan">重新读取原计划</button></div>
     </section>
     <div id="problem" role="alert" hidden><p></p><a href="/plans">返回我的备赛</a></div>
   </main>

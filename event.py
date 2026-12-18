@@ -70,6 +70,9 @@ def initialize_features(db):
     db.execute("""CREATE TABLE IF NOT EXISTS prep_plans (
         id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES competitions(id),
         request_id TEXT NOT NULL UNIQUE, content TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS prep_previous (
+        plan_id INTEGER PRIMARY KEY REFERENCES prep_plans(id) ON DELETE CASCADE,
+        content TEXT NOT NULL)""")
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='competition_requirements'").fetchone():
         return
     db.execute("""CREATE TABLE competition_requirements (
