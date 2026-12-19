@@ -18,7 +18,8 @@ def html(page):
 
 
 def render_home(records, query, desktop=False, email=""):
-    page = ET.fromstring((ROOT / "index.html").read_text(encoding="utf-8").split("\n", 1)[1])
+    template = 'index.html' if desktop else 'home.html'
+    page = ET.fromstring((ROOT / template).read_text(encoding="utf-8").split("\n", 1)[1])
     if desktop:
         node(page.find(".//nav"), "a", "应用设置", href="/settings")
     if email:

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 260 168" fill="none" stroke="#21264a" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+<style>g.scene{display:none}g.scene:target{display:inline}</style>
+<defs>
+ <g id="burst">
+  <path d="M20 64Q35 63 39 42Q42 63 58 64Q42 66 39 85Q35 66 20 64Z" fill="white"/>
+  <path d="m207 130 15-19 10 11-12 18zM67 25 52 12m-1 21-17-4m174 51 18-12m-14 23 23-3" fill="#fa6553"/>
+  <path d="m43 129 10-19 13 8-8 18z" fill="#4780ff"/>
+  <ellipse cx="132" cy="153" rx="61" ry="4" fill="#21264a" stroke="none"/>
+ </g>
+</defs>
+<g class="scene" id="compass">
+ <use xlink:href="#burst"/>
+ <g transform="rotate(19 130 82)">
+  <circle cx="130" cy="19" r="14" fill="#fff"/><circle cx="130" cy="19" r="7" fill="#ffdc51"/>
+  <circle cx="130" cy="88" r="60" fill="#21264a"/>
+  <circle cx="130" cy="82" r="60" fill="#4774ff"/>
+  <circle cx="130" cy="82" r="49" fill="#fff"/>
+  <path d="M130 34v9m0 78v9m-48-48h9m78 0h9M96 48l5 5m58 58 5 5" />
+  <path d="m162 49-18 46-46 20 18-46z" fill="#ff6652"/><path d="M116 69l28 26-46 20Z" fill="#8bdcff"/>
+  <circle cx="130" cy="82" r="8" fill="#fff269"/>
+ </g>
+</g>
+<g class="scene" id="book">
+ <use xlink:href="#burst"/>
+ <g transform="rotate(9 130 80)">
+  <rect x="78" y="32" width="118" height="108" rx="13" fill="#315af8"/>
+  <rect x="72" y="26" width="118" height="107" rx="12" fill="#fff"/>
+  <path d="M72 56V38q0-12 12-12h94q12 0 12 12v18z" fill="#ff694f"/>
+  <path d="M96 16v22m35-22v22m35-22v22" stroke-width="9"/>
+  <path d="M96 16v22m35-22v22m35-22v22" stroke="#fff" stroke-width="3"/>
+  <path d="M89 76h13m17 0h13m17 0h13m-73 18h13m17 0h13m-43 18h13m17 0h13" stroke-width="7" stroke="#adc4ff"/>
+  <circle cx="168" cy="111" r="27" fill="#91e8bf"/>
+  <path d="m154 111 10 10 17-23" stroke-width="6"/>
+ </g>
+</g>
+<g class="scene" id="target">
+ <use xlink:href="#burst"/>
+ <circle cx="134" cy="87" r="60" fill="#21264a"/>
+ <circle cx="128" cy="82" r="60" fill="#ff694f"/>
+ <circle cx="128" cy="82" r="46" fill="#fff"/>
+ <circle cx="128" cy="82" r="32" fill="#ff694f"/>
+ <circle cx="128" cy="82" r="18" fill="#fff"/>
+ <circle cx="128" cy="82" r="5" fill="#21264a"/>
+ <path d="m128 82 80-60" stroke-width="10"/><path d="m128 82 80-60" stroke-width="3" stroke="white"/>
+ <path d="m177 45 6-22 29-19-6 19 22 2-31 22z" fill="#3366ff"/>
+</g>
+</svg>

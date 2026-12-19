@@ -26,6 +26,10 @@ import reschedule
 from selection import selection_options, recommend
 
 
+WEB_ASSETS = {"/home.css": "text/css", "/home.js": "text/javascript",
+              "/campus.svg": "image/svg+xml", "/plane.svg": "image/svg+xml",
+              "/campus.css": "text/css", "/campus.js": "text/javascript",
+              "/stickers.svg": "image/svg+xml"}
 ASSETS = {"/desktop_ui.js": "text/javascript", "/desktop_ui.css": "text/css",
           "/practice.js": "text/javascript", "/practice.css": "text/css",
           "/plans.js": "text/javascript", "/plans.css": "text/css",
@@ -70,6 +74,11 @@ class Handler(BaseHTTPRequestHandler):
             extras = (b'<link rel="stylesheet" href="/desktop_ui.css">'
                       b'<script src="/desktop_ui.js" defer></script>')
             body = body.replace('<a href="/admin">赛事管理</a>'.encode(), b"")
+            body = body.replace(b"</head>", extras + b"</head>", 1)
+        elif mime == "text/html" and b'class="masthead"' in body:
+            # Web-only styling. The desktop bundle keeps its own navigation and assets.
+            extras = (b'<link rel="stylesheet" href="/campus.css">'
+                      b'<script src="/campus.js" defer></script>')
             body = body.replace(b"</head>", extras + b"</head>", 1)
         self.send_response(status)
         self.send_header("Content-Type", mime if mime == "image/png" else mime + "; charset=utf-8")
@@ -168,6 +177,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(200, {"preferred": trial.preferred()})
                 if desktop and path == "/api/settings":
                     return self.reply(200, key_store.status())
+                if not desktop and path in WEB_ASSETS:
+                    return self.reply(200, (ROOT / path[1:]).read_bytes(), WEB_ASSETS[path])
                 if path in ASSETS:
                     filename = "admin.html" if path.rstrip("/") == "/admin" else path[1:]
                     return self.reply(200, (ROOT / filename).read_bytes(), ASSETS[path])

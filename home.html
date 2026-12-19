@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>赛事目录 · 大学生智能选赛与备赛助手</title>
+  <script src="/home.js"></script>
+  <link rel="stylesheet" href="/home.css" />
+</head>
+<body>
+  <a class="skip" href="#list">跳到赛事目录</a>
+  <svg class="symbols" aria-hidden="true">
+    <symbol id="stars" viewBox="0 0 24 24"><path d="M10 3Q10.8 12 19 13Q10.8 14 10 23Q9 14 1 13Q9 12 10 3ZM19 0Q19.5 4.7 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4.7 19 0Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/></symbol>
+    <symbol id="model" viewBox="0 0 24 24"><path d="m12 1.5 9.3 5.3v10.4L12 22.5l-9.3-5.3V6.8zM2.7 6.8 12 12l9.3-5.2M12 12v10.5M7.4 4.2l9.2 5.2v5"/></symbol>
+    <symbol id="math" viewBox="0 0 24 24"><path d="M20 7V4H5l8 8-8 8h15v-3"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol>
+    <symbol id="idea" viewBox="0 0 24 24"><path d="M9 17c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8zm.5 3h5m-3.5 2h2M10 10l2 2 2-2m-2 2v5"/></symbol>
+    <symbol id="award" viewBox="0 0 24 24"><path d="M6 3h12q0 11-6 11T6 3zM6 5H2q0 6 6 6m10-6h4q0 6-6 6m-4 3v6m-5 1h10"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <a class="brand" href="/">
+      <img src="/plane.svg" alt="" width="36" height="36" />
+      大学生智能选赛与备赛助手
+    </a>
+    <nav aria-label="主导航">
+      <a href="#list" aria-current="page">赛事目录</a>
+      <a href="/select">AI 智能选赛</a>
+      <a href="/plans">我的备赛</a>
+      <a href="/practice">模拟训练</a>
+      <a href="/admin">赛事管理</a>
+    </nav>
+  </div></header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="art" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <h1 id="title">下一场，去参赛！</h1>
+        <form action="/" method="get" role="search">
+          <label for="query" class="sr">按比赛名称或简称查找</label>
+          <svg class="icon" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+          <input id="query" name="q" type="search" placeholder="搜索赛事名称或简称" />
+          <kbd>Ctrl K</kbd>
+          <button type="submit">搜索</button>
+        </form>
+        <div class="recommend">还没想好参加哪场？<a href="/select"><svg class="icon" aria-hidden="true"><use href="#stars"/></svg>AI 帮我选赛<svg class="icon" aria-hidden="true"><use href="#right"/></svg></a></div>
+      </div>
+    </section>
+    <section id="list" aria-labelledby="list-title">
+      <div class="tools">
+        <h2 id="list-title">赛事目录</h2><span class="directory-count"></span>
+        <label class="filter" hidden="hidden">
+          <svg class="icon" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg>
+          <select aria-label="按赛事状态筛选"><option value="">全部状态</option></select>
+          <svg class="icon" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </label>
+        <div class="views" role="group" aria-label="目录布局">
+          <button type="button" data-view="grid" aria-label="卡片视图" title="卡片视图"><svg class="icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+          <button type="button" data-view="list" aria-label="列表视图" title="列表视图"><svg class="icon" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></svg></button>
+        </div>
+      </div>
+      <div id="results"><p>正在读取赛事目录…</p></div>
+    </section>
+  </main>
+</body>
+</html>
