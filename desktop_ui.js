@@ -125,14 +125,59 @@
     window.addEventListener("pagehide", () => clearTimeout(timer));
   }
 
-  // Keep the desktop disclosure separate from the local website's direct-only flow.
+  // Only the desktop adds these notices. Keep the website's direct AI flow intact.
   if (event || ["/select", "/plans", "/practice"].includes(path)) {
-    const notes = document.querySelectorAll(".ask-intro p, .privacy-note, p.muted, p.fine");
-    for (const note of notes) {
+    const links = [];
+    const badge = document.createElement("span");
+    badge.className = "ai-balance";
+    nav.querySelector('a[href="/settings"]').append(badge);
+    for (const note of document.querySelectorAll(".ask-intro p, .privacy-note, p.muted, p.fine")) {
       if (note.matches(".ask-intro p, .privacy-note") || /^生成时|^生成预览时|^出题会|^提交后/.test(note.textContent)) {
-        note.append(" 共享体验经云端转发给 DeepSeek。", link("/settings#ai-key", "查看用量"));
+        const usage = link("/settings#ai-key", "查看 AI 用量");
+        usage.className = "usage-link";
+        note.append(usage);
+        links.push(usage);
       }
     }
+    const show = (text, short, low = false) => {
+      badge.textContent = short;
+      for (const a of links) {
+        a.textContent = text;
+        a.dataset.low = String(low);
+      }
+    };
+    let generation = 0;
+    async function updateUsage(force = false) {
+      const current = ++generation;
+      try {
+        if (force) sessionStorage.removeItem("trial-balance");
+        const [key, mode] = await Promise.all(["settings","trial-mode"].map(async path => {
+          const response = await fetch("/api/" + path);
+          if (!response.ok) throw Error();
+          return response.json();
+        }));
+        if (current !== generation) return;
+        if (!mode.preferred && key.local === "unreadable") return show("个人密钥无法读取，去设置", "请检查密钥", true);
+        if (!mode.preferred && (key.local === "saved" || key.environment))
+          return show("个人密钥 · 按用量付费", "个人付费");
+        show("共享体验 · 云端转发", "");
+        let data = JSON.parse(sessionStorage.getItem("trial-balance"));
+        if (!data || Date.now() >= data.expires) {
+          const response = await fetch("/api/trial");
+          data = await response.json();
+          if (current !== generation) return;
+          if (!response.ok) return show("共享体验 · 查看服务状态", "查看额度", true);
+          data.expires = Date.now() + 60000;
+          sessionStorage.setItem("trial-balance", JSON.stringify(data));
+        }
+        if (data.message) return show(data.message + " 去设置", "体验暂停", true);
+        show("共享体验 · 云端转发 · 今日余 " + data.remaining + " 次", "余 " + data.remaining + " 次", data.remaining <= 1);
+      } catch {
+        if (current === generation) show("查看 AI 服务设置", "");
+      }
+    }
+    window.addEventListener("pageshow", () => updateUsage());
+    window.addEventListener("ai-finished", () => updateUsage(true));
   }
 
   async function firstSteps(strip) {

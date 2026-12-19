@@ -171,6 +171,7 @@ form.onsubmit = async ev => {
   } catch (error) {
     problem(error.message);
   } finally {
+    window.dispatchEvent(new Event("ai-finished"));
     $("inputs").disabled = $("generate").disabled = false;
     $("busy").hidden = true;
     $("generate").textContent = "生成并保存计划 →";
@@ -423,6 +424,7 @@ async function getPreview(restore) {
   } catch (error) {
     changeError(error);
   } finally {
+    if (!restore) window.dispatchEvent(new Event("ai-finished"));
     setChanging(false);
   }
 }

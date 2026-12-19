@@ -13,7 +13,7 @@
     <nav><a href="/">返回赛事目录</a></nav>
   </div></header>
   <main class="wrap preferences">
-    <div class="settings-title"><h1>应用设置</h1><span>Windows · 2.1 测试版 1</span></div>
+    <div class="settings-title"><h1>应用设置</h1><span>Windows · 2.2 测试版 1</span></div>
     <section id="cloud-panel" aria-labelledby="cloud-title">
       <div class="key-head"><h2 id="cloud-title">赛事资料更新</h2><button type="button" id="sync-now" disabled>检查更新</button></div>
       <p id="sync-status" role="status">正在读取本机赛事目录…</p>
@@ -21,27 +21,35 @@
     </section>
     <section class="key-panel" id="ai-key">
       <div class="key-head"><h2>DeepSeek 智能服务</h2><span id="key-state" role="status">正在读取…</span></div>
-      <p class="ai-uses">赛事问答、智能选赛、计划生成与调整、模拟出题和答题评价都可以免密钥体验。共享额度用完后会暂停，不会自动切换到个人账户扣费。</p>
-      <p id="quota" role="status" hidden></p>
+      <div id="quota-panel" hidden>
+        <div class="quota-line"><strong id="quota" role="status"></strong>
+          <button type="button" id="refresh-quota">刷新额度</button>
+        </div>
+        <progress id="quota-bar" aria-label="今日剩余体验次数" hidden></progress>
+        <p id="quota-hint" role="status"></p>
+      </div>
       <p id="key-help">不配置密钥也可以查找比赛、查看资料和打卡。</p>
       <div class="key-actions">
-        <button type="button" id="refresh-quota" hidden>刷新额度</button>
         <button type="button" id="switch-mode" hidden>切换到共享体验</button>
       </div>
+      <details id="key-options">
+      <summary>管理个人密钥<span>可选</span></summary>
       <form id="key-form" autocomplete="off">
         <label for="api-key">个人 API 密钥（选填，使用时由你付费）</label>
         <input type="password" id="api-key" required maxlength="512" autocomplete="new-password" placeholder="粘贴你的 DeepSeek API 密钥" spellcheck="false">
         <div class="key-actions"><button type="submit" disabled>保存密钥</button>
           <button type="button" id="clear-key" hidden>移除本机密钥</button>
         </div>
-        <p id="key-feedback" role="status"></p>
       </form>
+      </details>
+      <p id="key-feedback" role="status"></p>
     </section>
     <section class="privacy">
       <h3>哪些内容保存在本机？</h3>
       <p>赛事、备赛计划、打卡和训练记录保存在本机。密钥由当前 Windows 账户加密保存。更换电脑后需要重新配置。</p>
       <p>不使用 AI 也能查询赛事、查看已保存的计划和训练记录、打卡。</p>
       <h3>哪些内容需要联网？</h3>
+      <p>赛事问答、智能选赛、生成和调整计划、模拟出题及答题评价需要联网。</p>
       <p>使用 AI 功能时，应用会按需将赛事资料、个人情况、任务、问题或作答内容发送给 DeepSeek。共享体验由云端后台转发，按随机设备标识和网络地址的摘要计次，不在额度记录中保存正文。个人密钥仅用于直连 DeepSeek。请勿输入个人隐私或密码。</p>
       <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">前往 DeepSeek 开放平台管理密钥 ↗</a>
     </section>

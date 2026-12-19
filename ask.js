@@ -66,6 +66,7 @@ form.addEventListener("submit", async event => {
     statusLine.textContent = "未能取得答复，请确认本地网站仍在运行后重试。";
     statusLine.classList.add("ask-error");
   } finally {
+    window.dispatchEvent(new Event("ai-finished"));
     submit.disabled = false;
     input.readOnly = false;
     form.removeAttribute("aria-busy");

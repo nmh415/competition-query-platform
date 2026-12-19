@@ -279,6 +279,7 @@ async function analyze() {
   } catch {
     failure = "未能连接本地服务，请检查连接后重试。";
   } finally {
+    window.dispatchEvent(new Event("ai-finished"));
     setBusy(false);
   }
   if (failure) {

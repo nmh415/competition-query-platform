@@ -23,7 +23,7 @@ foreach ($file in $assets) {
     }
 }
 foreach ($file in (Get-ChildItem -Path "dist\ContestAssistant" -File -Recurse)) {
-    if ($file.Name -match '^(admin\.(js|css|html)|\.env(\..*)?)$|\.(sqlite3?|db|dpapi)(-.*)?$') {throw "Unexpected private or admin file: $file"}
+    if ($file.Name -match '^(admin\.(js|css|html)|trial-id|prefer-trial|\.env(\..*)?)$|\.(sqlite3?|db|dpapi)(-.*)?$') {throw "Unexpected private or admin file: $file"}
 }
 if ($AppOnly) {return}
 [void][IO.Directory]::CreateDirectory($Resources)
@@ -40,4 +40,4 @@ if (!(Test-Path -LiteralPath $lang)){
 if ((Get-FileHash -LiteralPath $lang).Hash -ne "BF0751FA176569C6FAA2F6E17ED2734617BEF325D5CC06EAE030FDD0258EE778") {throw "Review the changed Chinese installer language file before use"}
 & $ISCC "/DResources=$((Resolve-Path -LiteralPath $Resources).Path)" /Qp setup.iss
 if ($LASTEXITCODE) {throw "Inno Setup failed"}
-Get-FileHash -LiteralPath "dist\ContestAssistant-2.1-beta1-Setup-x64.exe"
+Get-FileHash -LiteralPath "dist\ContestAssistant-2.2-beta1-Setup-x64.exe"

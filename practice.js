@@ -158,6 +158,7 @@ async function submit(path, payload, grading) {
   } catch (err) {
     error(err);
   } finally {
+    window.dispatchEvent(new Event("ai-finished"));
     pending = false;
     field.disabled = false;
     $("busy").hidden = true;

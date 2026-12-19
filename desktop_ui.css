@@ -73,3 +73,22 @@
   .desktop #resume.first-steps:not([hidden]) { font-size:14px; gap:10px; }
   .desktop .directory-list .section-head { gap:10px; }
 }
+
+.desktop #key-state { font-weight:650; }
+.desktop #quota-panel { border-left:4px solid var(--blue); background:#edf2fa; padding:12px 18px; margin:12px 0; }
+.desktop #quota-panel[data-low=true] { border-color:#a45212; background:#fbefdd; }
+.quota-line { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#quota { font-size:19px; font-variant-numeric:tabular-nums; }
+#refresh-quota { background:transparent; border:0; color:var(--blue); font:600 15px var(--sans); padding:6px; cursor:pointer; }
+#refresh-quota:disabled { opacity:.6; }
+#quota-bar { width:100%; height:7px; border:0; margin:7px 0; vertical-align:middle; }
+#quota-bar::-webkit-progress-bar { background:#d1dbeb; }
+#quota-bar::-webkit-progress-value { background:var(--blue); }
+[data-low=true] #quota-bar::-webkit-progress-value { background:#a45212; }
+.desktop #key-options { border-top:1px solid var(--rule); margin-top:12px; }
+#key-options summary { padding:14px 0 4px; cursor:pointer; font-weight:600; color:var(--blue); }
+#key-options summary span { font-size:14px; font-weight:400; color:var(--muted); margin-left:12px; }
+.desktop .usage-link { display:inline-block; font-size:14px; font-weight:600; margin-left:6px; }
+.desktop .usage-link[data-low=true] { color:#98470b; }
+.desktop .masthead .ai-balance { font-size:13px; padding-left:6px; font-weight:500; }
+@media(max-width:1100px) { .desktop .masthead .ai-balance { display:none; } }

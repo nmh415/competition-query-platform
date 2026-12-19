@@ -8,19 +8,34 @@ const feedback = document.querySelector("#key-feedback");
 const mode = document.querySelector("#switch-mode");
 const quota = document.querySelector("#quota");
 const refresh = document.querySelector("#refresh-quota");
+const panel = document.querySelector("#quota-panel");
+const meter = document.querySelector("#quota-bar");
+const hint = document.querySelector("#quota-hint");
 let preferTrial = false;
 let sequence = 0;
 
 async function checkQuota() {
   const current = ++sequence;
+  sessionStorage.removeItem("trial-balance");
   refresh.disabled = true;
+  hint.textContent = "";
+  meter.hidden = true;
   quota.textContent = "正在查询今日剩余次数…";
   try {
     const response = await fetch("/api/trial");
     const data = await response.json();
     if (current !== sequence) return;
-    quota.textContent = response.ok ? "本机今日还剩 " + data.remaining + " / " + data.limit +
-      " 次。 " + data.message : data.error;
+    if (!response.ok) {
+      quota.textContent = "暂时查不到额度";
+      hint.textContent = data.error;
+      return;
+    }
+    meter.max = data.limit;
+    meter.value = data.remaining;
+    meter.hidden = false;
+    panel.dataset.low = String(data.remaining <= 1 || Boolean(data.message));
+    quota.textContent = "今日剩余 " + data.remaining + " / " + data.limit + " 次";
+    hint.textContent = data.message || (data.remaining === 1 ? "仅剩一次。出题后还需要一次才能评价答案。" : "北京时间零点恢复。出题和评价各用一次。");
   } catch {
     if (current === sequence) quota.textContent = "查不到额度，请检查网络后刷新。";
   } finally {
@@ -55,10 +70,11 @@ async function settings(payload) {
     clear.hidden = result.local === "empty";
     mode.hidden = !hasKey;
     mode.textContent = preferTrial ? "切换到个人密钥" : "切换到共享体验";
-    refresh.hidden = quota.hidden = !trial;
+    panel.hidden = !trial;
+    if (result.local === "unreadable") document.querySelector("#key-options").open = true;
     if (trial) {
       state.textContent = "共享体验";
-      help.textContent = "北京时间零点重置。每次模型调用占 1 次，出题和评价分开计算。全站预算或同一网络的额度也可能提前用完。";
+      help.textContent = "共享额度用完后会暂停，不会自动切换到个人账户。全站或同一网络的额度可能提前用完。";
       checkQuota();
     } else {
       ++sequence;
@@ -87,6 +103,8 @@ async function settings(payload) {
 }
 form.addEventListener("submit", event => {
   event.preventDefault();
+  if (!preferTrial && input.value.trim().length >= 12 &&
+      !confirm("保存后将直接使用个人密钥，费用由你的 DeepSeek 账户承担。确认保存？")) return;
   settings({key: input.value});
 });
 clear.addEventListener("click", () => {

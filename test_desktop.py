@@ -159,9 +159,9 @@ class DesktopTests(unittest.TestCase):
             self.assertNotIn("admin."+ext, assets)
         setup = (root/"setup.iss").read_text(encoding="utf-8")
         self.assertIn("AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}",setup)
-        self.assertIn("AppVersion=2.1.0.1",setup)
-        self.assertIn("ContestAssistant-2.1-beta1-Setup-x64",setup)
-        self.assertIn("2.1 测试版 1",(root/"settings.html").read_text(encoding="utf-8"))
+        self.assertIn("AppVersion=2.2.0.1",setup)
+        self.assertIn("ContestAssistant-2.2-beta1-Setup-x64",setup)
+        self.assertIn("2.2 测试版 1",(root/"settings.html").read_text(encoding="utf-8"))
 
     def test_clean_install(self):
         with closing(sqlite3.connect(self.db)) as db:
