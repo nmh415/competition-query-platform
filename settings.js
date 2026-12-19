@@ -28,7 +28,7 @@ async function settings(payload) {
       help.textContent = "已读取 DEEPSEEK_API_KEY。保存本机密钥后优先使用新密钥，不会修改系统环境变量。";
     } else {
       state.textContent = "未配置";
-      help.textContent = "不配置密钥也可以查找比赛、查看资料和打卡。";
+      help.textContent = "没有密钥也能查看赛事、同步资料和打卡。可通过下方链接前往开放平台创建密钥。";
     }
     if (payload) {
       input.value = "";
@@ -51,3 +51,4 @@ clear.addEventListener("click", () => {
   if (window.confirm("确认移除当前 Windows 账户保存的本机密钥？")) settings({clear: true});
 });
 settings();
+if (location.hash === "#ai-key") input.focus({preventScroll:true});

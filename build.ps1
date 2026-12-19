@@ -6,7 +6,9 @@ param(
 )
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath $PSScriptRoot
-$assets = "admin.css","admin.html","admin.js","style.css","ask.js","index.html","detail.html",
+$site = (Get-Content -LiteralPath "cloud_site.txt" -Raw -Encoding UTF8).Trim()
+if ($site -cnotmatch '^https://[a-z0-9][a-z0-9-]{0,61}[a-z0-9]?\.netlify\.app$') {throw "Missing or invalid catalogue origin"}
+$assets = "style.css","ask.js","index.html","detail.html",
           "plans.html","plans.js","plans.css","practice.html","practice.js","practice.css",
           "desktop_ui.js","desktop_ui.css","cloud_site.txt",
           "selection.html","selection.js","selection.css","compass.svg",
@@ -19,6 +21,9 @@ foreach ($file in $assets) {
     if (!(Test-Path -LiteralPath $copy) -or (Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $file).Hash) {
         throw "Missing or outdated asset: $file"
     }
+}
+foreach ($file in (Get-ChildItem -Path "dist\ContestAssistant" -File -Recurse)) {
+    if ($file.Name -match '^(admin\.(js|css|html)|\.env(\..*)?)$|\.(sqlite3?|db|dpapi)(-.*)?$') {throw "Unexpected private or admin file: $file"}
 }
 if ($AppOnly) {return}
 [void][IO.Directory]::CreateDirectory($Resources)
@@ -35,4 +40,4 @@ if (!(Test-Path -LiteralPath $lang)){
 if ((Get-FileHash -LiteralPath $lang).Hash -ne "BF0751FA176569C6FAA2F6E17ED2734617BEF325D5CC06EAE030FDD0258EE778") {throw "Review the changed Chinese installer language file before use"}
 & $ISCC "/DResources=$((Resolve-Path -LiteralPath $Resources).Path)" /Qp setup.iss
 if ($LASTEXITCODE) {throw "Inno Setup failed"}
-Get-FileHash -LiteralPath "dist\ContestAssistant-2.0-beta1-Setup-x64.exe"
+Get-FileHash -LiteralPath "dist\ContestAssistant-2.1-beta1-Setup-x64.exe"

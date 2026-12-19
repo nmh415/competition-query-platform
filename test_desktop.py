@@ -143,11 +143,25 @@ class DesktopTests(unittest.TestCase):
         from server import ASSETS
         script = Path(__file__).with_name("build.ps1").read_text(encoding="utf-8")
         assets = script.split("$assets = ", 1)[1].split("$extra =", 1)[0]
-        for resource in [s[1:] for s in ASSETS if "." in s] + [
-                "settings.html", "admin.html", "detail.html", "index.html", "practice.html",
+        for resource in [s[1:] for s in ASSETS if "." in s and not s.startswith("/admin")] + [
+                "settings.html", "cloud_site.txt", "detail.html", "index.html", "practice.html",
                 "selection.html", "plans.html", "cmc.json"]:
             self.assertIn(f'"{resource}"', assets)
             self.assertTrue(Path(__file__).with_name(resource).is_file())
+
+    def test_student_distribution(self):
+        from catalogue_sync import site
+        self.assertEqual(site(), "https://contest-admin.netlify.app")
+        root = Path(__file__).parent
+        build = (root/"build.ps1").read_text(encoding="utf-8")
+        assets = build.split("$assets = ", 1)[1].split("$extra =", 1)[0]
+        for ext in ("js","css","html"):
+            self.assertNotIn("admin."+ext, assets)
+        setup = (root/"setup.iss").read_text(encoding="utf-8")
+        self.assertIn("AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}",setup)
+        self.assertIn("AppVersion=2.1.0.1",setup)
+        self.assertIn("ContestAssistant-2.1-beta1-Setup-x64",setup)
+        self.assertIn("2.1 测试版 1",(root/"settings.html").read_text(encoding="utf-8"))
 
     def test_clean_install(self):
         with closing(sqlite3.connect(self.db)) as db:

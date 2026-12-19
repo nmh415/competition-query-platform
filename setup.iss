@@ -2,10 +2,10 @@
 [Setup]
 AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}
 AppName={#Title}
-AppVersion=2.0.0.1
-VersionInfoVersion=2.0.0.1
-VersionInfoDescription={#Title} 2.0 测试版 1
-AppVerName={#Title} 2.0 测试版 1
+AppVersion=2.1.0.1
+VersionInfoVersion=2.1.0.1
+VersionInfoDescription={#Title} 2.1 测试版 1
+AppVerName={#Title} 2.1 测试版 1
 DefaultDirName={localappdata}\Programs\ContestAssistant
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -18,7 +18,7 @@ WizardStyle=modern
 SetupIconFile=app.ico
 UninstallDisplayIcon={app}\ContestAssistant.exe
 OutputDir=dist
-OutputBaseFilename=ContestAssistant-2.0-beta1-Setup-x64
+OutputBaseFilename=ContestAssistant-2.1-beta1-Setup-x64
 Compression=lzma2/fast
 SolidCompression=yes
 CloseApplications=yes
@@ -30,6 +30,12 @@ Name: "zhcn"; MessagesFile: "{#Resources}\ChineseSimplified.isl"
 [Files]
 Source: "dist\ContestAssistant\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "{#Resources}\WebView2Setup.exe"; Flags: dontcopy
+
+[InstallDelete]
+; These packaged UI files belong to the retired 2.0 local editor.
+Type: files; Name: "{app}\_internal\admin.html"
+Type: files; Name: "{app}\_internal\admin.js"
+Type: files; Name: "{app}\_internal\admin.css"
 
 [Icons]
 Name: "{userdesktop}\{#Title}"; Filename: "{app}\ContestAssistant.exe"

@@ -13,15 +13,15 @@
     <nav><a href="/">返回赛事目录</a></nav>
   </div></header>
   <main class="wrap preferences">
-    <div class="settings-title"><h1>应用设置</h1><span>Windows · 学生端</span></div>
+    <div class="settings-title"><h1>应用设置</h1><span>Windows · 2.1 测试版 1</span></div>
     <section id="cloud-panel" aria-labelledby="cloud-title">
       <div class="key-head"><h2 id="cloud-title">赛事资料更新</h2><button type="button" id="sync-now" disabled>检查更新</button></div>
       <p id="sync-status" role="status">正在读取本机赛事目录…</p>
-      <p>启动时和运行期间每小时自动检查。断网时继续使用已保存的赛事，个人计划、打卡和作答不会上传到赛事后台。</p>
+      <p>打开应用时自动更新，之后每小时检查一次。断网时仍能查看本机资料。计划、打卡和答案不会上传到赛事后台。</p>
     </section>
-    <section class="key-panel">
+    <section class="key-panel" id="ai-key">
       <div class="key-head"><h2>DeepSeek 智能服务</h2><span id="key-state" role="status">正在读取…</span></div>
-      <p class="ai-uses">赛事问答、智能选赛、计划生成与调整、模拟出题和答题评价共用一个密钥。</p>
+      <p class="ai-uses">赛事问答、智能选赛、计划生成与调整、模拟出题和答题评价共用你的密钥，调用费用由你的账户承担。</p>
       <p id="key-help">不配置密钥也可以查找比赛、查看资料和打卡。</p>
       <form id="key-form" autocomplete="off">
         <label for="api-key">API 密钥</label>
@@ -37,7 +37,7 @@
       <p>赛事、备赛计划、打卡和训练记录保存在本机。密钥由当前 Windows 账户加密保存。更换电脑后需要重新配置。</p>
       <p>不使用 AI 也能查询赛事、查看已保存的计划和训练记录、打卡。</p>
       <h3>哪些内容需要联网？</h3>
-      <p>使用 AI 功能时，应用会按需将赛事资料、个人情况、任务、问题或作答内容发送给 DeepSeek。费用由所用密钥对应的账户承担，请勿输入个人隐私或密码。</p>
+      <p>使用 AI 功能时，应用会按需将赛事资料、个人情况、任务、问题或作答内容发送给 DeepSeek。请勿输入个人隐私或密码。</p>
       <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">前往 DeepSeek 开放平台管理密钥 ↗</a>
     </section>
   </main>

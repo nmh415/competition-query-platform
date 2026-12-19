@@ -39,6 +39,25 @@
 
   const version = document.querySelector('meta[name="catalogue-version"]');
   const check = document.getElementById("sync-now");
+  let indicator;
+  if (version) {
+    indicator = link("/settings#cloud-panel", "检查更新中…");
+    indicator.id = "catalogue-status";
+    indicator.setAttribute("aria-live", "polite");
+    document.querySelector(".directory-count").before(indicator);
+    const search = document.querySelector("#query");
+    const hint = document.createElement("kbd");
+    hint.textContent = "Ctrl + K";
+    document.querySelector('label[for="query"]').append(hint);
+    search.setAttribute("aria-keyshortcuts", "Control+k");
+    window.addEventListener("keydown", event => {
+      if (event.ctrlKey && !event.altKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        search.focus();
+        search.select();
+      }
+    });
+  }
   if (version || check) {
     let timer;
     const hint = document.getElementById("sync-status");
@@ -52,9 +71,15 @@
       storage: "未能保存更新，请检查磁盘空间或稍后重试。",
       ok: "已是最新版本。"
     };
+    let manualVersion = null;
+    let shownVersion = 0;
     const refresh = async (manual = false) => {
       clearTimeout(timer);
       if (check) check.disabled = true;
+      if (manual) {
+        manualVersion = shownVersion;
+        hint.textContent = states.busy;
+      }
       try {
         const response = await fetch("/api/sync", manual ? {
           method:"POST",headers:{"Content-Type":"application/json"},body:"{}"
@@ -62,22 +87,36 @@
         if (!response.ok) throw Error();
         const data = await response.json();
         const {phase} = data;
+        if (indicator) {
+          const checking = phase === "busy" || phase === "ready";
+          const changed = data.version > Number(version.content);
+          indicator.textContent = checking ? "检查更新中…" : phase === "ok" ?
+            (changed ? "有新版资料" : "已同步 · 版本 " + data.version) :
+            (phase === "offline" ? "离线 · 查看本机资料" : "本机资料 · 查看状态");
+          indicator.dataset.phase = checking ? "busy" : phase;
+          indicator.title = states[phase] + " 点击查看更新设置。";
+        }
         if (check) {
-          hint.textContent = [states[phase],data.version ? "目录版本 " + data.version : "",
+          shownVersion = data.version;
+          const updated = phase === "ok" && manualVersion !== null && data.version > manualVersion;
+          if (phase !== "busy") manualVersion = null;
+          hint.textContent = [updated ? "已更新赛事资料。" : states[phase],data.version ? "目录版本 " + data.version : "",
             data.checked ? "最近成功检查 " + data.checked : ""].filter(Boolean).join("　");
           check.disabled = phase === "busy" || phase === "local";
         }
         if (version && data.version > Number(version.content)) {
           const query = document.getElementById("query");
-          if (!query || query.value === query.defaultValue) return location.reload();
+          if (!query || (query.value === query.defaultValue && document.activeElement !== query)) return location.reload();
           if (!document.querySelector("#sync-notice")) {
-            const notice = link(location.href,"有新版赛事资料，点击刷新 →");
+            const notice = link(location.href,"赛事已更新，保留关键词刷新 →");
+            notice.onclick = e => { e.preventDefault(); query.form.requestSubmit(); };
             notice.id = "sync-notice";
             document.querySelector(".lookup").after(notice);
           }
         }
         if (phase !== "local") timer = setTimeout(refresh,phase === "busy" ? 600 : 60000);
       } catch {
+        if (indicator) indicator.textContent = "本机资料 · 查看状态";
         if (check) { check.disabled = false; hint.textContent = "无法读取更新状态，请重试。"; }
       }
     };
@@ -86,12 +125,31 @@
     window.addEventListener("pagehide", () => clearTimeout(timer));
   }
 
+  async function firstSteps(strip) {
+    const response = await fetch("/api/settings");
+    if (!response.ok) return;
+    const key = await response.json();
+    const ready = key.local === "saved" || (key.local === "empty" && key.environment);
+    const title = document.createElement("strong");
+    title.textContent = "第一次使用？";
+    const copy = document.createElement("div");
+    copy.textContent = ready ? "选好比赛后，进入详情页制订计划。每项任务都能打卡或开始训练。" :
+      "可直接查比赛、看通知。想用 AI 选赛或出题，请先配置自己的密钥。";
+    strip.classList.add("first-steps");
+    strip.setAttribute("aria-label", "使用指南");
+    strip.replaceChildren(title, copy, ready ? link("/plans", "制订计划 →") : link("/settings#ai-key", "配置 AI →"));
+    strip.hidden = false;
+  }
+
   async function resume() {
     const strip = document.getElementById("resume");
     try {
       const response = await fetch("/api/plans");
       if (!response.ok) return;
       const {plans} = await response.json();
+      if (!plans.length) return await firstSteps(strip);
+      strip.classList.remove("first-steps");
+      strip.setAttribute("aria-label", "继续备赛");
       const active = plans.find(p => p.done < p.total);
       if (!active) {
         strip.hidden = true;
