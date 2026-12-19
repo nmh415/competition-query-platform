@@ -49,7 +49,7 @@
           </form>
         </section>
         <article id="exercise" hidden>
-          <p id="meta"></p><h2 tabindex="-1" id="topic"></h2>
+          <div class="split"><p id="meta"></p><button type="button" class="plain danger" id="delete-question">删除本题</button></div><h2 tabindex="-1" id="topic"></h2>
           <p class="copy" id="question"></p>
           <div class="criteria"><h3>作答要求</h3><p class="copy" id="criteria"></p></div>
           <form method="post" id="submit-answer">
@@ -69,6 +69,7 @@
             <h3>下一步怎么练</h3><p class="copy" id="next"></p>
             <div class="actions"><button class="primary" id="redo">修改后再练</button><a id="again" href="/practice">换一道题 →</a></div>
           </section>
+          <p class="notice" id="removed-attempt" role="status" hidden>已删除本次作答及评价。</p>
           <section id="attempt-log" hidden><h2>本题作答记录</h2><div id="attempts"></div></section>
         </article>
         <p id="busy" role="status" hidden></p>
@@ -82,6 +83,13 @@
         <div id="records"></div><a class="other" href="/practice">自由选赛练习 →</a>
       </aside>
     </div>
+    <dialog class="study-modal" id="remove-dialog" aria-labelledby="remove-title">
+      <p id="remove-topic" class="dialog-caption"></p>
+      <h2 id="remove-title"></h2>
+      <p id="remove-note" class="muted"></p><p role="alert" id="remove-error"></p>
+      <div class="manage-actions"><button type="button" id="keep" class="plain" autofocus>取消</button>
+        <button id="remove" type="button" class="primary">确认删除</button></div>
+    </dialog>
   </main>
 </body>
 </html>

@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from competition_qa import QAError, complete_json
 from skills import EXPLORE, LEVELS, domain_map
-from event import BEIJING, availability, read_children, text_field
+from event import withdrawn_ids, BEIJING, availability, read_children, text_field
 
 OPTIONS = {
     "year": ["大一", "大二", "大三", "大四及以上", "其他"],
@@ -45,7 +45,7 @@ def selection_options(path):
     events = catalogue(path)
     domains = domain_map(events)
     return {**OPTIONS, "directions": [*domains, EXPLORE], "domains": domains, "levels": LEVELS, "explore": EXPLORE,
-            "count": len(events), "covered": list(dict.fromkeys(
+            "eventIds": [e["id"] for e in events], "count": len(events), "covered": list(dict.fromkeys(
                 a for event in events for a in event["requirements"]["directions"]))}
 
 
@@ -96,7 +96,10 @@ def catalogue(path):
     with closing(sqlite3.connect(path)) as db:
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
+        hidden = withdrawn_ids(db)
         for record in db.execute("SELECT * FROM competitions ORDER BY id"):
+            if record["id"] in hidden:
+                continue
             event = {**dict(record), **read_children(db, record["id"])}
             official = [{"name": x["name"], "url": x["url"]} for x in event["official"] if safe_url(x["url"])]
             rows.append({**event, **availability(event, now), "official": official})
@@ -186,7 +189,7 @@ def recommend(path, data, desktop=False):
     events = catalogue(path)
     profile = profile_from(data, events)
     if not events:
-        raise QAError(409, "目前没有可比较的比赛，请先在赛事管理中添加资料。")
+        raise QAError(409, "目前没有可比较的赛事，请稍后更新目录。")
     # Shortlist across batches so a growing catalogue never silently drops the newest events.
     pool = events
     while len(pool) > BATCH:

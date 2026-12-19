@@ -252,3 +252,7 @@ footer { border-top: 1px solid var(--rule); justify-content: space-between; gap:
 .privacy { border-top: 1px solid var(--rule); padding-top: 20px; }
 .privacy h3 { color: var(--ink); font-size: 16px; margin-bottom: 5px; }
 .privacy a { display: inline-block; color: var(--blue); margin-top: 12px; }
+
+dialog.study-modal, dialog#editor {width:min(480px,92vw);max-height:90vh;overflow:auto;padding:clamp(20px,4vw,32px);background:#fffefa;color:var(--ink);border:0;border-top:4px solid var(--blue);box-shadow:0 16px 60px #10274d33;margin:auto;overflow-wrap:anywhere}
+dialog.study-modal::backdrop,dialog#editor::backdrop {background:#0f203966}
+.dialog-caption {font-size:14px;color:var(--blue);margin:0 0 6px}

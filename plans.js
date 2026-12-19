@@ -20,7 +20,7 @@ async function api(path, method = "GET", body) {
     });
     json = await response.json();
   } catch {
-    throw Error("无法连接本机服务。请检查网站是否还在运行，再试一次。");
+    throw Error("无法连接本机服务。请重新打开应用，再试一次。");
   }
   if (!response.ok) throw Error(json.error || "请求失败，请重试。");
   return json;
@@ -47,21 +47,22 @@ function duration(mins) {
 }
 
 function percent(done,total) {
-  return Math.floor(done * 100 / total) + "%";
+  return (total ? Math.floor(done * 100 / total) : 0) + "%";
 }
 
 function showLibrary(plans) {
-  const finished = plans.filter(p => p.done === p.total).length;
-  $("stats").textContent = (plans.length - finished) + " 份进行中　·　" + finished + " 份已完成";
+  const finished = plans.filter(p => p.total && p.done === p.total).length;
+  const empty = plans.filter(p => !p.total).length;
+  $("stats").textContent = (plans.length - finished - empty) + " 份进行中　·　" + finished + " 份已完成" + (empty ? "　·　" + empty + " 份待添加任务" : "");
   for (const p of plans) {
     const a = el("a", "", "entry");
     a.href = "/plans?id=" + p.id;
     const title = el("div");
     title.append(el("p", p.edition + "　·　" + p.weeks + " 周　·　" + range(p.start,p.end), "muted"),
-      el("h3",p.name), el("p",p.nextTask ? "接下来　" + p.nextTask : "全部任务已完成", "next"));
+      el("h3",p.name), el("p",p.nextTask ? "接下来　" + p.nextTask : p.total ? "全部任务已完成" : "还没有任务，点击添加", "next"));
     const status = el("div","","list-progress");
     const progress = el("progress");
-    progress.max = p.total;
+    progress.max = p.total || 1;
     progress.value = p.done;
     progress.setAttribute("aria-label","任务进度");
     status.append(el("strong",percent(p.done,p.total)), el("span",p.done + " / " + p.total + " 项"), progress);
@@ -73,7 +74,7 @@ function showLibrary(plans) {
 
 function initCreator(plans) {
   $("cancel").hidden = !plans.length;
-  if (!events.length) return problem("赛事目录为空，请先在赛事管理中添加比赛。");
+  if (!events.length) return problem("暂无在架赛事，请稍后更新目录。");
   const saved = (() => {
     try { return JSON.parse(sessionStorage.getItem("contest-selection-v2")); }
     catch { return null; }
@@ -142,7 +143,14 @@ function showRange() {
   $("range").textContent = range(start,iso(end)) + "　·　共可投入 " + budgets().reduce((a,b)=>a+b,0) + " 小时";
 }
 
+const aiInfo = $("generation-info").textContent;
+function creatorMode() {
+  const manual = $("manual").checked;
+  $("generation-info").textContent = manual ? "仅在本机创建计划，不消耗 AI 次数。补充说明会作为备赛重点保存。" : aiInfo;
+  $("generate").textContent = manual ? "创建空白计划 →" : "生成并保存计划 →";
+}
 form.oninput = ({target}) => {
+  if (target.id === "manual") creatorMode();
   requestId = null;
   if (target.id === "hours") target.dataset.edited = "yes";
   if (target.id === "event" || target.id === "use-profile") setupEvent();
@@ -155,9 +163,10 @@ form.onsubmit = async ev => {
   ev.preventDefault();
   if ($("inputs").disabled) return;
   requestId ||= crypto.randomUUID().replaceAll("-","");
-  const data = {requestId, eventId:Number($("event").value), start:$("start").value, hours:budgets(),
-    profile:$("use-profile").checked && profile ? profile : null, notes:$("notes").value.trim()};
+  const data = {requestId, manual:$("manual").checked, title:$("plan-name").value.trim(), eventId:Number($("event").value), start:$("start").value, hours:budgets(),
+    profile:!$("manual").checked && $("use-profile").checked && profile ? profile : null, notes:$("notes").value.trim()};
   $("problem").hidden = true;
+  $("busy").textContent = data.manual ? "正在保存…" : "正在按周安排练习，完成后会自动保存。请保持页面打开…";
   $("busy").hidden = false;
   $("inputs").disabled = $("generate").disabled = true;
   $("generate").textContent = "正在生成…";
@@ -171,10 +180,10 @@ form.onsubmit = async ev => {
   } catch (error) {
     problem(error.message);
   } finally {
-    window.dispatchEvent(new Event("ai-finished"));
+    if (!data.manual) window.dispatchEvent(new Event("ai-finished"));
     $("inputs").disabled = $("generate").disabled = false;
     $("busy").hidden = true;
-    $("generate").textContent = "生成并保存计划 →";
+    creatorMode();
   }
 };
 
@@ -184,10 +193,12 @@ function showPlan(plan, message) {
   const today = iso(new Date());
   const current = weeks.findIndex(w => w.start <= today && today <= w.end);
   const first = weeks.findIndex(w => w.tasks.some(t => !t.done));
-  $("title").textContent = plan.name;
-  document.title = plan.name + " · 我的备赛";
+  $("title").textContent = plan.title || plan.name;
+  $("event-link").hidden = !!plan.withdrawn;
+  $("offline-event").hidden = !plan.withdrawn;
+  document.title = (plan.title || plan.name) + " · 我的备赛";
   $("event-link").href = "/events/" + plan.eventId;
-  $("plan-meta").textContent = plan.edition + (plan.closed ? "　·　往届备赛参考" : "");
+  $("plan-meta").textContent = (plan.title ? plan.name + " · " : "") + plan.edition + (plan.closed ? "　·　往届备赛参考" : "");
   $("plan-range").textContent = range(weeks[0].start,weeks.at(-1).end) + "　·　" + weeks.length + " 周计划";
   $("strategy").textContent = plan.strategy;
   $("weeks").replaceChildren(...weeks.map((w,i) => {
@@ -222,9 +233,20 @@ function showPlan(plan, message) {
       practice.onclick = event => { if (saving) event.preventDefault(); };
       practice.href = "/practice?plan=" + plan.id + "&task=" + t.taskId;
       practice.setAttribute("aria-label","开始训练，" + t.action);
-      line.append(label, practice);
+      const controls = el("div","","manage-actions");
+      if (!plan.withdrawn) controls.append(practice);
+      for (const [op,name] of [["edit","编辑"],["remove","删除"]]) {
+        const button = el("button",name,op === "edit" ? "plain" : "plain danger");
+        button.setAttribute("aria-label",name + "任务，" + t.action);
+        button.onclick = () => openEditor(op,i,t);
+        controls.append(button);
+      }
+      line.append(label, controls);
       tasks.append(line);
     });
+    const add = el("button","＋ 添加任务","add-task");
+    add.onclick = () => openEditor("add",i);
+    tasks.append(add);
     row.append(tasks);
     row.ontoggle = expandLabel;
     return row;
@@ -258,14 +280,14 @@ function updateProgress(message) {
     row.querySelector(".week-count").textContent = !w.tasks.length ? "无任务" : count === w.tasks.length ? "✓ 已完成" : count + " / " + w.tasks.length + " 项";
     row.querySelectorAll("input").forEach((input,j) => {input.checked = w.tasks[j].done;});
   });
-  $("change-plan").disabled = done === total;
+  $("change-plan").disabled = done === total || !!active.withdrawn;
   $("restore-plan").hidden = !active.canRestore;
-  $("change-hint").textContent = done === total ? "所有任务已完成" : "仅重排未完成任务，预览后再保存。";
-  $("overall").max = total;
+  $("change-hint").textContent = active.withdrawn ? "赛事已下架，保留本机计划和打卡。" : !total ? "先添加一项任务，再调整计划。" : done === total ? "所有任务已完成" : "仅重排未完成任务，预览后再保存。";
+  $("overall").max = total || 1;
   $("overall").value = done;
   $("percent").textContent = percent(done,total);
-  $("count").textContent = "已完成 " + done + " / " + total + " 项";
-  $("save-state").textContent = done === total ? "全部任务已完成，打卡记录已保存。" : message;
+  $("count").textContent = total ? "已完成 " + done + " / " + total + " 项" : "等待添加任务";
+  $("save-state").textContent = !total ? "展开任意一周，添加你的第一项任务。" : message;
 }
 
 $("weeks").onchange = async ({target}) => {
@@ -381,7 +403,7 @@ function openAdjustment(restore) {
   if (saving || changing) return;
   $("problem").hidden = $("detail").hidden = $("comparison").hidden = $("change-error").hidden = true;
   $("adjustment").hidden = false;
-  $("change-event").textContent = active.name;
+  $("change-event").textContent = active.title || active.name;
   const tasks = allTasks(active);
   const count = tasks.filter(t => t.done).length;
   $("progress-note").textContent = "已打卡 " + count + " 项　·　待办 " + (tasks.length - count) + " 项";
@@ -528,4 +550,89 @@ function returnToSaved(saved, restore) {
   showPlan(saved, restore ? "已恢复上一版本，最新打卡记录已保留。" : "新安排已保存，打卡记录已保留。");
   window.scrollTo(0,0);
   $("title").focus({preventScroll:true});
+}
+
+
+const editor = $("editor");
+$("rename").onclick = () => openEditor("rename");
+$("delete-plan").onclick = () => openEditor("delete");
+$("close-editor").onclick = () => editor.close();
+editor.oncancel = event => { if (saving) event.preventDefault(); };
+
+function openEditor(op, index, task) {
+  if (saving) return;
+  const week = active.weeks[index];
+  const deleting = op === "delete" || op === "remove";
+  const fields = $("task-fields");
+  const button = $("save-edit");
+  const title = active.title || active.name;
+  $("edit-context").textContent = week ? "第 " + (index+1) + " 周 · " + week.focus : active.edition;
+  $("edit-heading").textContent = {rename:"修改计划名称",add:"添加任务",edit:"编辑任务",remove:"删除这项任务？",delete:"删除这份计划？"}[op];
+  $("title-field").hidden = $("edit-name").disabled = op !== "rename";
+  $("edit-name").value = title.slice(0,60);
+  fields.hidden = fields.disabled = deleting || op === "rename";
+  $("edit-action").value = task?.action || "";
+  $("edit-check").value = task?.check || "";
+  $("edit-minutes").value = task?.minutes || 30;
+  $("edit-error").textContent = "";
+  button.textContent = deleting ? "确认删除" : "保存";
+  button.classList.toggle("destructive",deleting);
+  const note = $("edit-note");
+  note.textContent = {
+    delete:"将删除「" + title + "」及其所有任务、打卡和上一版本。已生成的练习和作答仍在训练记录中。删除后无法恢复。",
+    remove:"将删除「" + (task?.action || "") + "」和对应打卡，上一版本也会同步删除这项任务。已生成的练习和作答会保留。",
+    rename:"仅修改计划名称，关联赛事和学习进度不变。"
+  }[op] || "";
+  if (!fields.hidden) {
+    const other = minutesOf(week.tasks.filter(t => t.taskId !== task?.taskId));
+    const explain = () => {
+      const sum = other + Number($("edit-minutes").value);
+      note.textContent = sum > week.budgetMinutes ?
+        "保存后本周可用时间将从 " + duration(week.budgetMinutes) + " 增至 " + duration(sum) + "。" :
+        "本周合计 " + duration(sum) + "，可用 " + duration(week.budgetMinutes) + "。";
+      if (task?.done) note.textContent += " 本次修改会保留打卡。";
+    };
+    $("edit-minutes").oninput = explain;
+    explain();
+  }
+  $("edit-form").onsubmit = async event => {
+    event.preventDefault();
+    if (saving) return;
+    const payload = {op,revision:active.revision,taskId:task?.taskId,week:index,
+      title:$("edit-name").value,action:$("edit-action").value,check:$("edit-check").value,
+      minutes:Number($("edit-minutes").value)};
+    const expanded = [...$("weeks").children].map(w=>w.open);
+    const caption = button.textContent;
+    saving = $("edit-fields").disabled = true;
+    button.textContent = "处理中…";
+    try {
+      const plan = await api("/"+active.id,"POST",payload);
+      if (plan.deleted) {
+        sessionStorage.setItem("removed-plan","1");
+        location.replace("/plans");
+        return;
+      }
+      editor.close();
+      if (params.has("task")) {
+        params.delete("task");
+        history.replaceState(null,"","/plans?id="+plan.id);
+      }
+      showPlan(plan, {add:"任务已添加。",edit:"任务已更新。",remove:"任务已删除，训练记录已保留。",rename:"计划名称已保存。"}[op]);
+      [...$("weeks").children].forEach((row,i)=>{row.open=expanded[i];});
+      if (week) $("weeks").children[index].querySelector(".add-task").focus({preventScroll:true});
+    } catch (err) {
+      $("edit-error").textContent = err.message;
+    } finally {
+      saving = $("edit-fields").disabled = false;
+      button.textContent = caption;
+    }
+  };
+  editor.showModal();
+  $(deleting ? "close-editor" : fields.hidden ? "edit-name" : "edit-action").focus();
+}
+if (sessionStorage.getItem("removed-plan")) {
+  sessionStorage.removeItem("removed-plan");
+  const msg = el("p","计划已删除，相关练习仍可在模拟训练中查看。","notice");
+  msg.setAttribute("role","status");
+  $("overview").before(msg);
 }

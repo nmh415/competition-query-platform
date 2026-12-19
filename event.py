@@ -225,12 +225,21 @@ def public_event(event, now=None):
     return event
 
 
+def withdrawn_ids(db):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='withdrawn_events'").fetchone():
+        return set()
+    return {r[0] for r in db.execute("SELECT event_id FROM withdrawn_events")}
+
+
 def summaries(db, query=""):
     db.row_factory = sqlite3.Row
     query = query.strip().lower()
     aliases = {"NECCS": "大英赛", "国创赛": "互联网+", "LQB": "蓝桥杯全国软件和信息技术专业人才大赛"}
     rows = []
+    hidden = withdrawn_ids(db)
     for r in db.execute("SELECT id,name,abbr,edition,status,intro,layout FROM competitions ORDER BY id"):
+        if r["id"] in hidden:
+            continue
         if not any(query in s.lower() for s in (r["name"], r["abbr"], aliases.get(r["abbr"], ""))):
             continue
         item = dict(r)
@@ -245,6 +254,8 @@ def summaries(db, query=""):
 def read_event(db, event_id):
     db.row_factory = sqlite3.Row
     db.execute("BEGIN")
+    if event_id in withdrawn_ids(db):
+        raise KeyError(event_id)
     row = db.execute("SELECT * FROM competitions WHERE id=?", (event_id,)).fetchone()
     if row is None:
         raise KeyError(event_id)

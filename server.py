@@ -81,8 +81,12 @@ class Handler(BaseHTTPRequestHandler):
         if cookie is not None:
             age = LOGIN_DURATION if cookie else 0
             self.send_header("Set-Cookie", f"{self.server.cookie}={cookie}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # Changing pages can cancel background status requests mid-response.
+            self.close_connection = True
 
     def log_request(self, *args):
         if not self.server.desktop_token:
@@ -219,6 +223,12 @@ class Handler(BaseHTTPRequestHandler):
                 if adjustment and self.command == "POST":
                     result = reschedule.handle(self.server.database, int(adjustment[1]), adjustment[2], payload, desktop)
                     return self.reply(200, result)
+                if plan and self.command == "POST":
+                    with closing(sqlite3.connect(self.server.database)) as db:
+                        return self.reply(200, plans.edit(db, int(plan[1]), payload))
+                if exercise and self.command == "PUT":
+                    with closing(sqlite3.connect(self.server.database)) as db:
+                        return self.reply(200, practice.remove(db, int(exercise[1]), payload))
                 if plan and self.command == "PUT":
                     with closing(sqlite3.connect(self.server.database)) as db:
                         return self.reply(200, plans.check_in(db, int(plan[1]), payload))

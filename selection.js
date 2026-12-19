@@ -309,7 +309,11 @@ async function init() {
   form.hidden = false;
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
-    if (saved) {restore(saved.profile);lastResult = saved.result;}
+    if (saved) {restore(saved.profile);lastResult = saved.result;
+      if (lastResult?.ranking.some(e => !options.eventIds.includes(e.id))) {
+        lastResult = null;
+        remember();
+      }}
     else {
       const old = JSON.parse(sessionStorage.getItem("contest-selection-v1"));
       if (old?.profile) restore(old.profile);

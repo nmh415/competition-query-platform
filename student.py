@@ -34,7 +34,7 @@ def render_home(records, query, desktop=False, email=""):
         reset.text = f"“{query}”的搜索结果　"
         node(reset, "a", "查看全部", href="/")
     if not records:
-        node(items, "p", "没有找到相符的比赛，可以换个名称或简称再试。", **{"class": "no-results"})
+        node(items, "p", "没有找到相符的比赛，可以换个名称或简称再试。" if query else "暂时没有公开赛事，已保存的计划和训练仍可查看。", **{"class": "no-results"})
     for record in records:
         link = node(items, "a", href=f"/events/{record['id']}", **{"class": "directory-row " + record["layout"]})
         node(link, "span", record["abbr"] or "赛事", **{"class": "directory-abbr"})

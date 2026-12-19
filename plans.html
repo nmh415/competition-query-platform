@@ -42,6 +42,7 @@
           <section class="part">
             <div><h2><span>01</span> 目标比赛</h2><p>从本机赛事目录中选择。</p></div>
             <div>
+              <label>计划名称（选填）<input id="plan-name" maxlength="60" placeholder="默认使用比赛名称"></label>
               <label>准备哪场比赛？<select id="event" required></select></label>
               <p id="edition" class="muted"></p>
               <div id="inherited" hidden>
@@ -75,7 +76,8 @@
             <div><h2><span>03</span> 补充说明</h2><p>选填，告诉 AI 你想重点练什么。</p></div>
             <div>
               <label>个人基础或特殊安排<textarea id="notes" rows="3" maxlength="400" placeholder="例如，我负责数据分析，刚学会用 Python 画图，第二周有期中考试。"></textarea></label>
-              <p class="muted">生成时，DeepSeek 会收到所选赛事资料、勾选的个人情况和时间安排。请勿填写隐私信息。生成成功后计划自动保存到本机，使用这台电脑的人可以查看。</p>
+              <label class="carry"><input type="checkbox" id="manual">自己安排任务，离线创建空白计划</label>
+              <p id="generation-info" class="muted">生成时，DeepSeek 会收到所选赛事资料、勾选的个人情况和时间安排。请勿填写隐私信息。生成成功后计划自动保存到本机，使用这台电脑的人可以查看。</p>
             </div>
           </section>
         </fieldset>
@@ -84,7 +86,10 @@
       </form>
     </section>
     <section id="detail" hidden>
-      <div class="bread"><a href="/plans">← 我的备赛</a><a id="event-link">查看赛事详情 →</a></div>
+      <div class="bread"><a href="/plans">← 我的备赛</a><div class="manage-actions">
+        <a id="event-link">赛事详情 ↗</a><span id="offline-event" hidden>赛事已下架</span>
+        <button class="plain" id="rename">修改名称</button><button class="plain danger" id="delete-plan">删除计划</button>
+      </div></div>
       <div class="banner">
         <div><p class="kicker" id="plan-meta"></p><h1 id="title" tabindex="-1"></h1><p id="plan-range"></p></div>
         <div class="completion"><strong id="percent"></strong><p id="count"></p><progress id="overall" aria-label="总任务完成进度"></progress></div>
@@ -142,6 +147,22 @@
       <div id="change-error" role="alert" hidden><p></p><button class="plain" type="button" id="reload-plan">重新读取原计划</button></div>
     </section>
     <div id="problem" role="alert" hidden><p></p><a href="/plans">返回我的备赛</a></div>
+    <dialog id="editor" aria-labelledby="edit-heading">
+      <form id="edit-form">
+        <p class="dialog-caption" id="edit-context"></p><h2 id="edit-heading"></h2>
+        <fieldset id="edit-fields">
+          <label id="title-field">计划名称<input id="edit-name" maxlength="60" required></label>
+          <fieldset id="task-fields">
+            <label>任务内容<textarea id="edit-action" maxlength="400" rows="2" placeholder="例如，完成两道递归练习" required></textarea></label>
+            <label>完成标准<textarea id="edit-check" maxlength="400" rows="2" placeholder="例如，能独立写出解法并解释终止条件" required></textarea></label>
+            <label>预计用时（分钟）<input id="edit-minutes" type="number" step="1" min="1" max="10080" required></label>
+          </fieldset>
+          <p id="edit-note" class="muted"></p><p id="edit-error" role="alert"></p>
+          <div class="manage-actions"><button class="plain" type="button" id="close-editor">取消</button>
+            <button class="primary" id="save-edit" type="submit">保存</button></div>
+        </fieldset>
+      </form>
+    </dialog>
   </main>
 </body>
 </html>

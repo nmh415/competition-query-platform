@@ -12,15 +12,15 @@ function element(tag, text, cls) {
   return node;
 }
 
-async function api(path, body) {
+async function api(path, body, method="POST") {
   let response, data;
   try {
     response = await fetch("/api/" + path, body ? {
-      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
+      method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
     } : {});
     data = await response.json();
   } catch {
-    throw Error("无法连接本机服务。请检查网站是否正在运行，再试一次。");
+    throw Error("无法连接本机服务。请重新打开应用后再试。");
   }
   if (!response.ok) throw Error(data.error || "请求失败，请重试。");
   return data;
@@ -59,6 +59,10 @@ function showHistory() {
 $("filter").onchange = showHistory;
 
 function setup() {
+  if (!events.length || (plan && plan.withdrawn)) {
+    $("intro").textContent = "暂无可选赛事，仍可查看和订正已有练习。";
+    return;
+  }
   $("setup").hidden = false;
   $("chooser").hidden = !!task;
   $("event").disabled = !!task;
@@ -72,7 +76,8 @@ function setup() {
     $("check").textContent = "完成标准　" + task.check;
     $("notes").placeholder = "例如，想把上次容易做错的步骤单独练一遍。";
   } else if (params.has("event")) {
-    $("event").value = params.get("event");
+    if (events.some(e => e.id === Number(params.get("event")))) $("event").value = params.get("event");
+    else error(Error("该赛事已下架，请选择其他比赛。"));
   }
 }
 
@@ -86,11 +91,16 @@ function showAttempts() {
       ["参考解法",a.review.reference],["练习建议",a.review.next]]) {
       row.append(element("h3",label),element("p",value,"copy"));
     }
+    const remove = element("button","删除本次作答","plain danger");
+    remove.type = "button";
+    remove.onclick = () => requestRemoval(a);
+    row.append(remove);
     return row;
   }));
 }
 
 function showExercise(data) {
+  $("removed-attempt").hidden = true;
   current = data;
   $("setup").hidden = true;
   $("exercise").hidden = false;
@@ -106,7 +116,10 @@ function showExercise(data) {
   $("criteria").textContent = ex.criteria;
   const latest = data.attempts[0];
   $("skip").href = $("again").href;
-  $("skip").hidden = !!latest;
+  const offline = !events.some(e => e.id === data.eventId);
+  $("skip").hidden = !!latest || offline;
+  $("again").hidden = offline;
+  if (data.detached) $("intro").textContent += "（原任务已删除）";
   $("answer").value = latest?.answer || "";
   count();
   $("answer").readOnly = !!latest;
@@ -180,6 +193,10 @@ $("submit-answer").onsubmit = event => {
 async function init() {
   try {
     ({records,events} = await api("practice"));
+    if (sessionStorage.getItem("removed-training")) {
+      sessionStorage.removeItem("removed-training");
+      $("history").prepend(element("p","已删除本题及相关作答。","notice"));
+    }
     if (params.has("id")) {
       if (!/^[1-9]\d{0,17}$/.test(params.get("id"))) throw Error("无效的练习编号。");
       showExercise(await api("practice/" + params.get("id")));
@@ -213,3 +230,54 @@ window.addEventListener("beforeunload", event => {
 });
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 init();
+
+
+const removeDialog = $("remove-dialog");
+$("delete-question").onclick = () => requestRemoval();
+$("keep").onclick = () => removeDialog.close();
+removeDialog.oncancel = e => { if (pending) e.preventDefault(); };
+
+function requestRemoval(attempt) {
+  if (pending || !current) return;
+  if (!$("answer").readOnly && $("answer").value.trim() && $("answer").value !== (current.attempts[0]?.answer || "")) {
+    return error(Error("你有尚未提交的答案，请先保存到其他地方或清空输入框。"));
+  }
+  $("remove-title").textContent = attempt ? "删除本次作答和评价？" : "删除这道练习？";
+  $("remove-topic").textContent = current.exercise.title;
+  $("remove-note").textContent = (attempt ?
+    "将删除 " + stamp(attempt.created) + " 的作答及评价，保留题目和其他作答。" :
+    "将删除题目以及全部 " + current.attempts.length + " 次作答和评价。") +
+    "计划和打卡不受影响。删除后无法恢复。";
+  $("remove-error").textContent = "";
+  $("remove").onclick = async () => {
+    if (pending) return;
+    pending = $("keep").disabled = $("remove").disabled = true;
+    $("remove").textContent = "正在删除…";
+    try {
+      const result = await api("practice/"+current.id, {
+        op:attempt ? "deleteAttempt" : "deleteQuestion",attemptId:attempt?.id,
+        attempts:current.attempts.map(a=>a.id)
+      },"PUT");
+      removeDialog.close();
+      if (result.deleted) {
+        sessionStorage.setItem("removed-training","1");
+        location.replace("/practice#history");
+        return;
+      }
+      request = null;
+      const row = records.find(r=>r.id===current.id);
+      if (row) {
+        row.attempts = result.attempts.length;
+        row.updated = result.attempts[0]?.created || result.created;
+      }
+      showExercise(result);
+      $("removed-attempt").hidden = false;
+    } catch (err) {
+      $("remove-error").textContent = err.message;
+    } finally {
+      pending = $("keep").disabled = $("remove").disabled = false;
+      $("remove").textContent = "确认删除";
+    }
+  };
+  removeDialog.showModal();
+}

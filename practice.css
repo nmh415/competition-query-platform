@@ -54,3 +54,10 @@
   .actions { gap:16px; }
 }
 @media(max-width:360px) { .levels label { padding:8px 6px; } }
+
+#remove-note {margin:14px 0 22px}
+#remove-dialog .manage-actions {justify-content:flex-end;gap:24px}
+#remove,#remove:hover {background:#a13625}
+#remove-error {color:#993420}
+#delete-question {white-space:nowrap}
+#exercise .split {flex-wrap:wrap}

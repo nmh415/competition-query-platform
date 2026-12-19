@@ -206,7 +206,7 @@
       if (!plans.length) return await firstSteps(strip);
       strip.classList.remove("first-steps");
       strip.setAttribute("aria-label", "继续备赛");
-      const active = plans.find(p => p.done < p.total);
+      const active = plans.find(p => !p.total || p.done < p.total);
       if (!active) {
         strip.hidden = true;
         return;
@@ -215,10 +215,10 @@
       const title = document.createElement("strong");
       title.textContent = active.name;
       const next = document.createElement("p");
-      next.textContent = "下一项　" + active.nextTask;
+      next.textContent = active.total ? "下一项　" + active.nextTask : "打开计划，添加第一项任务。";
       copy.append(title, next);
       const progress = document.createElement("span");
-      progress.textContent = "已完成 " + active.done + " / " + active.total + " 项";
+      progress.textContent = active.total ? "已完成 " + active.done + " / " + active.total + " 项" : "待添加任务";
       strip.replaceChildren(copy, progress, link("/plans?id=" + active.id, "继续备赛 →"));
       strip.hidden = false;
     } catch {

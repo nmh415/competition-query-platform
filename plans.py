@@ -1,4 +1,4 @@
-"""Generate one plan per request. Only the finished plan and check-ins persist."""
+"""Local weekly plans, manual task management and progress tracking."""
 from contextlib import closing
 from datetime import date, timedelta
 import json
@@ -6,7 +6,7 @@ import re
 import sqlite3
 
 from competition_qa import QAError, complete_json
-from event import text_field
+from event import text_field, withdrawn_ids
 from selection import catalogue, model_event, profile_from
 
 
@@ -100,7 +100,7 @@ def require_current(plan, revision):
 
 
 def persisted(plan):
-    return json.dumps({k: v for k, v in plan.items() if k not in ("id", "eventId")}, ensure_ascii=False)
+    return json.dumps({k: v for k, v in plan.items() if k not in ("id", "eventId", "withdrawn")}, ensure_ascii=False)
 
 
 def update_plan(db, plan):
@@ -109,7 +109,10 @@ def update_plan(db, plan):
 
 
 def get_plan(db, plan_id):
-    return decode(db.execute("SELECT id,event_id,content FROM prep_plans WHERE id=?", (plan_id,)).fetchone())
+    plan = decode(db.execute("SELECT id,event_id,content FROM prep_plans WHERE id=?", (plan_id,)).fetchone())
+    if plan["eventId"] in withdrawn_ids(db):
+        plan["withdrawn"] = True
+    return plan
 
 
 def library(path):
@@ -121,7 +124,7 @@ def library(path):
             p = decode(row)
             weeks = p["weeks"]
             tasks = [t for w in weeks for t in w["tasks"]]
-            plans.append(dict(id=p["id"], name=p["name"], edition=p["edition"], start=weeks[0]["start"],
+            plans.append(dict(id=p["id"], name=p.get("title") or p["name"], edition=(p["name"] + " · " if p.get("title") else "") + p["edition"], start=weeks[0]["start"],
                               end=weeks[-1]["end"], weeks=len(weeks), total=len(tasks),
                               done=sum(t["done"] for t in tasks),
                               nextTask=next((t["action"] for t in tasks if not t["done"]), "")))
@@ -142,8 +145,8 @@ def generate(path, data, desktop=False):
     event = next((e for e in events if e["id"] == event_id), None)
     if type(event_id) is not int or not event:
         raise ValueError("请选择目前收录的比赛。")
-    notes = text_field(data, "notes", "特殊安排", 400, False)
-    profile = data.get("profile")
+    notes = text_field({"notes": data.get("notes", "")}, "notes", "特殊安排", 400, False)
+    profile = None if data.get("manual") is True else data.get("profile")
     if profile is None:
         profile = {"组队情况": "未填写"}
     elif isinstance(profile, dict):
@@ -155,13 +158,23 @@ def generate(path, data, desktop=False):
     for key in ("benefits", "registration", "official", "cutoff"):
         info.pop(key, None)
     content = dict(event=info, profile=profile, schedule=schedule, notes=notes)
-    result = complete_json(PROMPT, content, desktop, 500 + 580*len(schedule), timeout=150)
-    plan = validated_content(result, schedule)
+    title = text_field({"title":data.get("title","")}, "title", "计划名称", 60, False)
+    if data.get("manual") is True:
+        plan = dict(strategy=notes or "按周添加任务，完成后勾选打卡。",
+                    weeks=[dict(w, focus="自主练习", output="按任务的完成标准自查。", tasks=[]) for w in schedule])
+    else:
+        result = complete_json(PROMPT, content, desktop, 500 + 580*len(schedule), timeout=150)
+        plan = validated_content(result, schedule)
+    if title:
+        plan["title"] = title
     plan.update(name=event["name"], edition=event["edition"], closed=event["closed"])
     with closing(sqlite3.connect(path)) as db, db:
-        db.execute("""INSERT INTO prep_plans(event_id,request_id,content) VALUES (?,?,?)
+        db.execute("BEGIN IMMEDIATE")
+        if event_id in withdrawn_ids(db):
+            raise ValueError("比赛已下架，请重新选择。")
+        db.execute("""INSERT INTO prep_plans(id,event_id,request_id,content) VALUES (?,?,?,?)
                       ON CONFLICT(request_id) DO NOTHING""",
-                   (event_id, request_id, json.dumps(plan, ensure_ascii=False)))
+                   (next_id(db, "prep_plans"), event_id, request_id, json.dumps(plan, ensure_ascii=False)))
         return decode(db.execute("SELECT id,event_id,content FROM prep_plans WHERE request_id=?",
                                  (request_id,)).fetchone())
 
@@ -183,4 +196,104 @@ def check_in(db, plan_id, data):
         if target["done"] != done:
             target["done"] = done
             update_plan(db, plan)
+        return plan
+
+
+def next_id(db, table, *, reserve=True):
+    """Call inside a write transaction. Old links must never target new study data."""
+    if table not in ("prep_plans", "practice_questions", "practice_attempts"):
+        raise ValueError("无效的数据类型。")
+    db.execute("CREATE TABLE IF NOT EXISTS learning_ids (kind TEXT PRIMARY KEY, last_id INTEGER NOT NULL)")
+    last = db.execute("SELECT last_id FROM learning_ids WHERE kind=?", (table,)).fetchone()
+    current = db.execute(f"SELECT COALESCE(MAX(id),0) FROM {table}").fetchone()[0]
+    value = int(reserve) + max(current, last[0] if last else 0)
+    db.execute("INSERT OR REPLACE INTO learning_ids VALUES (?,?)", (table, value))
+    return value
+
+
+def detach(db, plan_id, task_id=None):
+    # Keep the exercise and its original task description, remove only navigation links.
+    rows = db.execute("SELECT id,task_id,content FROM practice_questions WHERE plan_id=?", (plan_id,)).fetchall()
+    for qid, tid, content in rows:
+        if task_id is not None and task_id != tid:
+            continue
+        snapshot = dict(json.loads(content), planId=None, taskId=None, detached=True)
+        db.execute("UPDATE practice_questions SET plan_id=NULL,task_id=NULL,content=? WHERE id=?",
+                   (json.dumps(snapshot, ensure_ascii=False), qid))
+
+
+def edit_tasks(plan, data, added_id=None):
+    op = data["op"]
+    if op == "rename":
+        plan["title"] = text_field(data, "title", "计划名称", 60)
+        return
+    if op == "add":
+        i = data.get("week")
+        if type(i) is not int or not 0 <= i < len(plan["weeks"]):
+            raise ValueError("请重新选择任务所在周。")
+        week = plan["weeks"][i]
+        task = dict(taskId=added_id, done=False)
+        week["tasks"].append(task)
+    else:
+        tid = data.get("taskId")
+        pair = next(((w,t) for w in plan["weeks"] for t in w["tasks"]
+                     if type(tid) is int and t["taskId"] == tid), None)
+        if not pair:
+            raise ValueError("找不到这项任务，请重新打开计划。")
+        week, task = pair
+        if op == "remove":
+            week["tasks"].remove(task)
+            return
+    mins = data.get("minutes")
+    if type(mins) is not int or not 1 <= mins <= 10080:
+        raise ValueError("请用正整数填写分钟数，每周最多 10080 分钟。")
+    action = text_field(data, "action", "任务内容", 400)
+    check = text_field(data, "check", "完成标准", 400)
+    if action != task.get("action") or check != task.get("check"):
+        task.pop("tip", None)
+    task.update(action=action, check=check, minutes=mins)
+    total = sum(t["minutes"] for t in week["tasks"])
+    if total > 10080:
+        raise ValueError("任务总时长超过一周，请缩短时长。")
+    week["budgetMinutes"] = max(week["budgetMinutes"], total)
+    if week["focus"] in ("本周留空", "已完成的练习"):
+        week.update(focus="自主练习", output="按任务的完成标准自查。")
+
+
+def edit(db, plan_id, data):
+    op = data.get("op")
+    if op not in ("rename", "add", "edit", "remove", "delete"):
+        raise ValueError("请选择要执行的操作。")
+    db.execute("PRAGMA foreign_keys=ON")
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        plan = get_plan(db, plan_id)
+        require_current(plan, data.get("revision"))
+        if op == "delete":
+            next_id(db, "prep_plans", reserve=False)
+            detach(db, plan_id)
+            db.execute("DELETE FROM prep_plans WHERE id=?", (plan_id,))
+            return {"deleted": True}
+        tasks = [t for w in plan["weeks"] for t in w["tasks"]]
+        new_id = None
+        if op == "add":
+            if len(tasks) >= 60:
+                raise ValueError("每份计划最多安排 60 项任务，请分成两份计划。")
+            new_id = max([plan.get("lastTaskId", 0)] + [t["taskId"] for t in tasks]) + 1
+        plan["lastTaskId"] = max([new_id or 0, plan.get("lastTaskId", 0)] + [t["taskId"] for t in tasks])
+        edit_tasks(plan, data, new_id)
+        if op == "remove":
+            detach(db, plan_id, data["taskId"])
+        # Undo is for AI scheduling only. Keep the user's later edits in both schedules.
+        row = db.execute("SELECT content FROM prep_previous WHERE plan_id=?", (plan_id,)).fetchone()
+        if row:
+            old = json.loads(row[0])
+            old["lastTaskId"] = plan["lastTaskId"]
+            if op == "add" and data["week"] >= len(old["weeks"]):
+                for week in plan["weeks"][len(old["weeks"]):]:
+                    old["weeks"].append(dict(week, tasks=[], focus="自主练习", output="按任务的完成标准自查。"))
+            edit_tasks(old, data, new_id)
+            db.execute("UPDATE prep_previous SET content=? WHERE plan_id=?", (persisted(old), plan_id))
+        plan["reordered"] = True
+        update_plan(db, plan)
         return plan

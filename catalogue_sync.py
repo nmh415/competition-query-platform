@@ -46,7 +46,11 @@ def decode(data):
     if not isinstance(data, dict) or type(data.get("schema")) is not int or data.get("schema") != 1 or not positive(data.get("version")):
         raise ValueError("目录版本无效")
     items = data.get("events")
-    if not isinstance(items, list) or not items:
+    withdrawn = data.get("withdrawn", [])
+    if (not isinstance(withdrawn, list) or not all(positive(i) for i in withdrawn)
+            or len(set(withdrawn)) != len(withdrawn)):
+        raise ValueError("下架编号无效")
+    if not isinstance(items, list) or not (items or withdrawn):
         raise ValueError("空目录")
     events = {}
     for row in items:
@@ -57,7 +61,7 @@ def decode(data):
         if key in events or row.get("layout") != layout or "requirements" not in row:
             raise ValueError("赛事信息不完整")
         events[key] = dict(validate(row), id=key, layout=layout)
-    if not set(range(1,6)).issubset(events):
+    if set(events).intersection(withdrawn) or not set(range(1,6)).issubset(set(events).union(withdrawn)):
         raise ValueError("基础赛事缺失")
     return events
 
@@ -75,6 +79,8 @@ def snapshot(db, path):
 def apply(path, data):
     events = decode(data)
     version = data["version"]
+    withdrawn = data.get("withdrawn", [])
+    known_ids = set(events).union(withdrawn)
     with closing(sqlite3.connect(path)) as db, db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
@@ -82,18 +88,22 @@ def apply(path, data):
         db.execute("CREATE TABLE IF NOT EXISTS cloud_catalogue (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER, ids TEXT)")
         last = db.execute("SELECT version,ids FROM cloud_catalogue").fetchone()
         if last:
-            if version < last[0] or not set(json.loads(last[1])).issubset(events):
+            if version < last[0] or not set(json.loads(last[1])).issubset(known_ids):
                 raise ValueError("拒绝回退或不完整的目录")
             if version == last[0]:
                 return False
         existing = {r["id"]:dict(r) for r in db.execute("SELECT * FROM competitions")}
         known = set(json.loads(last[1])) if last else set(range(1,6))
-        if (events.keys() & existing.keys()) - known:
+        if (known_ids & existing.keys()) - known:
             raise ValueError("本机赛事与新赛事编号冲突")
         if not last:
             # Read from a separate connection while this transaction holds the write reservation.
             with closing(sqlite3.connect(path)) as source:
                 snapshot(source, path)
+        # Explicit tombstones distinguish withdrawals from a truncated response.
+        db.execute("CREATE TABLE IF NOT EXISTS withdrawn_events (event_id INTEGER PRIMARY KEY)")
+        db.execute("DELETE FROM withdrawn_events")
+        db.executemany("INSERT INTO withdrawn_events VALUES (?)", [(i,) for i in withdrawn])
         save_contact(db, data["email"])
         for key, row in events.items():
             before = existing.get(key)
@@ -106,7 +116,7 @@ def apply(path, data):
                 # Keep local edit counters monotone for plans and in-flight AI tasks.
                 db.execute(f"UPDATE competitions SET revision=revision+1,layout=:layout,{ASSIGNMENTS} WHERE id=:id",row)
             write_children(db,key,row)
-        db.execute("INSERT OR REPLACE INTO cloud_catalogue VALUES(1,?,?)",(version,json.dumps(sorted(events))))
+        db.execute("INSERT OR REPLACE INTO cloud_catalogue VALUES(1,?,?)",(version,json.dumps(sorted(known_ids))))
     return True
 
 
@@ -140,7 +150,8 @@ class Sync:
             apply(self.path, data)
             result = {"phase":"ok","version":data["version"],"checked":datetime.now().strftime("%m-%d %H:%M")}
         except HTTPError as exc:
-            exc.close()
+            if exc.fp is not None:
+                exc.close()
             result = {"phase":"restricted" if exc.code in (401,403) else "service"}
         except (OSError,HTTPException):
             result = {"phase":"offline"}

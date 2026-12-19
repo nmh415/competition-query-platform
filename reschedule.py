@@ -19,7 +19,7 @@ PROMPT = """你是大学生备赛教练。只调整这一场比赛的练习计�
 只安排 slots 列出的周。capacity 是该周剩余可投入分钟数，已扣除已完成任务。按学生要求调整负担、先后顺序和练习方法。
 每个 pending 的 id 必须原样使用一次，不新增、不遗漏、不重复。不要重排 finished。任务内容与完成标准由程序保留，不能把任务改成别的事情。
 按 slots 的顺序逐周返回，每周可分配零到多个任务。每项 minutes 为正整数，每周总和不超过 capacity，优先移动完整任务，时间紧时讲清如何精简练习。tip 给出具体方法，避免重复任务名。
-逐个核对未完成 id 列表，每个编号都必须且只能出现一次。用新生听得懂的中文。不在文字中写具体时长。reason 说明调整原因与取舍，strategy 是新版总体训练重点。不要编造政策、报名信息、日期或网址，不输出 Markdown。
+逐个核对未完成 id 列表，每个编号都必须且只能出现一次。用新生听得懂的中文。不在文字中写具体时长。reason 只说明练习内容的优先顺序，strategy 只说明新版训练重点。所有文案均不得推测打卡、完成进度或缺勤情况，这些由程序从本机记录展示。不要编造政策、报名信息、日期或网址，不输出 Markdown。
 只返回 JSON 对象，格式如下
 {"reason":"调整原因，80字内","strategy":"接下来怎么练，80字内","weeks":[{"week":周次整数,"focus":"阶段目标，15字内","output":"一项可检查的成果，40字内","tasks":[{"id":任务编号整数,"minutes":分钟整数,"tip":"练习方法，40字内"}]}]}"""
 
@@ -78,7 +78,14 @@ def adjust(plan, data, desktop):
     weeks, context = prepare(plan, data)
     raw = complete_json(PROMPT, context, desktop,
                         650 + len(weeks)*155 + len(context["pending"])*125, timeout=150)
-    reason, strategy = line(raw, "reason"), line(raw, "strategy")
+    # Never use a model narrative as the source of attendance or progress.
+    strategy = line(raw, "strategy")
+    done = len(context["finished"])
+    reason = f"已打卡 {done} 项，保持原安排。本次只调整剩余 {len(context['pending'])} 项任务。"
+    if not done:
+        reason = f"目前有 {len(context['pending'])} 项待办，本次按每周可用时间重新安排。"
+    if re.search(r"打卡|缺勤|未完成|已完成|没完成|未练习|没有完成", strategy):
+        strategy = plan["strategy"]
     rows = raw.get("weeks")
     if not isinstance(rows, list) or len(rows) != len(context["slots"]):
         reject()
@@ -118,6 +125,11 @@ def adjust(plan, data, desktop):
             week.update(focus="本周留空", output="本周没有安排练习。")
         elif all(t["done"] for t in week["tasks"]):
             week.update(focus="已完成的练习", output="保留原有打卡成果。")
+    paused = [str(i) for i, week in enumerate(weeks, 1)
+              if not any(t["week"] == i for t in context["slots"])
+              and any(t["originalWeek"] == i for t in context["pending"])]
+    if paused:
+        reason += " 第" + "、".join(paused) + "周没有剩余时间，待办已移到其他周。"
     if trimmed:
         reason += " 第" + "、".join(trimmed) + "周的练习时长已按可用时间等比例缩短。"
     return dict(plan, weeks=weeks, strategy=strategy), reason
@@ -135,6 +147,8 @@ def previous(db, plan):
             t["done"] = states.pop(t["taskId"])
     if states:
         raise ValueError("任务记录不一致，未执行恢复。")
+    if plan.get("withdrawn"):
+        old["withdrawn"] = True
     return dict(old, id=plan["id"], eventId=plan["eventId"], revision=plan["revision"])
 
 
@@ -156,6 +170,8 @@ def confirm(db, path, plan_id, data):
         updated = draft["plan"].copy()
         require_current(current, updated["revision"])
         restoring = draft["restore"]
+        if current.get("withdrawn") != updated.get("withdrawn"):
+            raise QAError(409, "赛事状态已更新，请重新打开计划。")
         if restoring:
             db.execute("DELETE FROM prep_previous WHERE plan_id=?", (plan_id,))
         else:
@@ -178,6 +194,8 @@ def handle(path, plan_id, operation, data, desktop=False):
             proposal = previous(db, plan)
             reason = "恢复上一次调整前的任务安排、时间和备赛重点。保留每项任务最新的打卡状态。"
     if operation == "preview":
+        if plan.get("withdrawn"):
+            raise ValueError("比赛已下架，可在本地手动编辑。")
         proposal, reason = adjust(plan, data, desktop)
         with closing(sqlite3.connect(path)) as db:
             require_current(get_plan(db, plan_id), plan["revision"])
