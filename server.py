@@ -1,6 +1,7 @@
 import argparse
 import catalogue_sync
 import key_store
+import trial
 from contextlib import closing
 import hashlib
 import hmac
@@ -157,6 +158,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(200, selection_options(self.server.database))
                 if desktop and path == "/settings":
                     return self.reply(200, (ROOT / "settings.html").read_bytes(), "text/html")
+                if desktop and path == "/api/trial":
+                    return self.reply(200, trial.send())
+                if desktop and path == "/api/trial-mode":
+                    return self.reply(200, {"preferred": trial.preferred()})
                 if desktop and path == "/api/settings":
                     return self.reply(200, key_store.status())
                 if path in ASSETS:
@@ -201,6 +206,8 @@ class Handler(BaseHTTPRequestHandler):
                 if desktop and path == "/api/sync" and self.command == "POST":
                     self.server.sync.check()
                     return self.reply(200, self.server.sync.status())
+                if desktop and path == "/api/trial-mode" and self.command == "POST":
+                    return self.reply(200, trial.set_mode(payload))
                 if desktop and path == "/api/settings" and self.command == "POST":
                     return self.reply(200, key_store.update(payload))
                 if path == "/api/practice" and self.command == "POST":

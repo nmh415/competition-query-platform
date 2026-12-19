@@ -125,19 +125,30 @@
     window.addEventListener("pagehide", () => clearTimeout(timer));
   }
 
+  // Keep the desktop disclosure separate from the local website's direct-only flow.
+  if (event || ["/select", "/plans", "/practice"].includes(path)) {
+    const notes = document.querySelectorAll(".ask-intro p, .privacy-note, p.muted, p.fine");
+    for (const note of notes) {
+      if (note.matches(".ask-intro p, .privacy-note") || /^生成时|^生成预览时|^出题会|^提交后/.test(note.textContent)) {
+        note.append(" 共享体验经云端转发给 DeepSeek。", link("/settings#ai-key", "查看用量"));
+      }
+    }
+  }
+
   async function firstSteps(strip) {
     const response = await fetch("/api/settings");
     if (!response.ok) return;
     const key = await response.json();
-    const ready = key.local === "saved" || (key.local === "empty" && key.environment);
+    const mode = await (await fetch("/api/trial-mode")).json();
+    const ready = !mode.preferred && (key.local === "saved" || (key.local === "empty" && key.environment));
     const title = document.createElement("strong");
     title.textContent = "第一次使用？";
     const copy = document.createElement("div");
     copy.textContent = ready ? "选好比赛后，进入详情页制订计划。每项任务都能打卡或开始训练。" :
-      "可直接查比赛、看通知。想用 AI 选赛或出题，请先配置自己的密钥。";
+      "无需填密钥，选一场比赛试试 AI 问答，或按自己的兴趣智能选赛。";
     strip.classList.add("first-steps");
     strip.setAttribute("aria-label", "使用指南");
-    strip.replaceChildren(title, copy, ready ? link("/plans", "制订计划 →") : link("/settings#ai-key", "配置 AI →"));
+    strip.replaceChildren(title, copy, ready ? link("/plans", "制订计划 →") : link("/settings#ai-key", "查看体验额度 →"));
     strip.hidden = false;
   }
 

@@ -67,9 +67,13 @@ def complete(record, links, question, desktop=False):
 
 def complete_json(prompt, content, desktop, tokens, timeout=45):
     """Shared JSON transport for Q&A and the selector; never send credentials to the UI."""
+    if desktop:
+        import trial
+        if trial.preferred():
+            return trial.complete(prompt, content)
     key = (key_store.local_key() if desktop else "") or key_store.environment_key()
     if not key and desktop:
-        raise QAError(503, "尚未配置密钥。请返回赛事目录，打开「应用设置」保存 DeepSeek API 密钥。")
+        return trial.complete(prompt, content)
     if not key:
         raise QAError(503, "尚未配置 DeepSeek 密钥。请管理员设置 DEEPSEEK_API_KEY 后重新启动网站。")
     payload = {"model": MODEL, "stream": False, "temperature": 0.1, "max_tokens": tokens,
