@@ -15,9 +15,6 @@ body { -webkit-font-smoothing:antialiased }
 .masthead nav a { position:relative; height:100%; font-size:15px; font-weight:550; text-decoration:none }
 .masthead nav a[aria-current] { color:var(--blue) }
 .masthead nav a[aria-current]:after { content:""; position:absolute; inset:auto 12% 0; height:3px; border-radius:3px; background:currentColor }
-.local-links { display:flex; gap:clamp(12px,3vw,34px); padding-top:9px; flex-wrap:wrap; font-weight:600; color:var(--muted) }
-.local-links a { min-height:38px }
-.local-links + .cover { margin-top:8px }
 .planner,.selection { max-width:1120px }
 main :is(h1,h2) { letter-spacing:0; font-weight:800 }
 main h2 { font-size:clamp(22px,2vw,28px) }
@@ -88,13 +85,13 @@ input:is([type=radio],[type=checkbox]) { accent-color:var(--blue) }
   background:#1836bd; color:white; transform:translateY(-2px); box-shadow:3px 4px var(--ink)
 }
 .planner .add-task,.admin-main .add { border:1.5px solid var(--blue); border-radius:9px }
-.profile-part h2 span,.part h2 span {
+.part h2 span {
   display:inline-block; color:var(--ink); font:700 15px/30px var(--sans); width:34px; text-align:center;
   background:var(--yellow); border:var(--outline); border-radius:9px; transform:rotate(-6deg); vertical-align:3px;
 }
-:is(.profile-part,.part):nth-child(2) h2 span { background:#9edaff }
-:is(.profile-part,.part):nth-child(3) h2 span { background:#ccbaff }
-:is(.profile-part,.part):nth-child(4) h2 span { background:#ffad92 }
+.part:nth-child(2) h2 span { background:#9edaff }
+.part:nth-child(3) h2 span { background:#ccbaff }
+.part:nth-child(4) h2 span { background:#ffad92 }
 .profile-part,.part { border-bottom:2px dashed var(--rule) }
 #best-meta span + span { border-color:var(--ink) }
 .result-controls { margin-top:10px }
@@ -145,7 +142,6 @@ dialog.study-modal,dialog#editor { border:var(--outline); border-radius:18px; bo
   .surface,.math-figure { justify-self:center; margin-top:0; width:min(100%,440px) }
   .unit-plot { margin:auto }
   .week,.planner .entry { padding:14px 12px }
-  .local-links { gap:12px; justify-content:space-between }
 }
 @media(max-width:630px) {
   .masthead .header-inner:has(nav) { padding-top:12px; gap:10px }
@@ -153,7 +149,6 @@ dialog.study-modal,dialog#editor { border:var(--outline); border-radius:18px; bo
   .brand-mark { width:28px; height:28px }
   .masthead .header-inner nav:has(a) { height:36px; justify-content:space-between; gap:0 }
   .masthead nav a { font-size:clamp(12px,3.45vw,15px); min-height:36px }
-  .local-links a { font-size:13px }
   .banner .create { align-self:flex-start; margin-left:0 }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -168,3 +163,40 @@ dialog.study-modal,dialog#editor { border:var(--outline); border-radius:18px; bo
   #overview .banner:after { inset:10% 3% 10% 59% }
   #overview .banner > div { max-width:63% }
 }
+/* Keep the section switcher within reach as longer guides scroll. */
+#main:has(.event-tabs) .cover { margin-top:20px; padding:clamp(20px,2.2vw,32px) }
+#main:has(.event-tabs) .cover:not(.cover-simple) { grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr) }
+#main:has(.event-tabs) .cover h1 { margin:12px 0 9px; font-size:clamp(28px,3.1vw,42px) }
+#main:has(.event-tabs) .actions { margin-top:15px }
+#main:has(.event-tabs) .surface { max-width:350px; justify-self:center }
+.event-tabs {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px;
+  position:sticky; top:0; z-index:3; background:var(--paper);
+  padding:12px 0; margin-top:14px; border-bottom:var(--outline);
+}
+.event-tabs a,.review-choices button {
+  justify-content:center; color:var(--ink); font-weight:650; font-size:16px;
+  min-height:44px; border:2px solid transparent; border-radius:9px;
+}
+.event-tabs a:hover,.review-choices button:hover { background:#fff1ae; text-decoration:none }
+.event-tabs a[aria-current],.review-choices button[aria-pressed=true] {
+  background:var(--blue); color:white; border-color:var(--ink); box-shadow:1px 2px var(--ink)
+}
+.event-panel:not(.ask-section) { padding-block:24px; border:none }
+.event-panel.ask-section { margin-top:24px }
+.event-panel.sources h2 { margin-bottom:15px }
+.event-panel.sources a { font-size:16px; padding:14px 0; gap:20px }
+.event-panel.registration h2 { font-size:24px }
+@media(max-width:760px) {
+  #main:has(.event-tabs) .cover:not(.cover-simple) { grid-template-columns:minmax(0,1fr) }
+  #main:has(.event-tabs) .surface,#main:has(.event-tabs) .math-figure { max-width:250px; margin-top:0 }
+  #main:has(.event-tabs) .cover .actions a[href^="#"] { display:none }
+  #main:has(.event-tabs) .cover .actions { margin-top:0 }
+  #main:has(.event-tabs) .cover .actions a { min-height:33px }
+  #main:has(.event-tabs) .cover .intro { font-size:14px }
+  #main:has(.event-tabs) .surface { max-width:232px }
+  #main:has(.event-tabs) .surface figcaption { font-size:11px; letter-spacing:0; gap:5px }
+  .event-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); padding-block:8px; margin-top:10px }
+  .event-tabs a { min-height:38px; font-size:14px }
+}
+@media(max-height:460px) { .event-tabs { position:static } }

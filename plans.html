@@ -87,22 +87,33 @@
     </section>
     <section id="detail" hidden>
       <div class="bread"><a href="/plans">← 我的备赛</a><div class="manage-actions">
-        <a id="event-link">赛事详情 ↗</a><span id="offline-event" hidden>赛事已下架</span>
+        <a href="/practice#history">训练记录</a><a id="event-link">赛事详情 ↗</a><span id="offline-event" hidden>赛事已下架</span>
         <button class="plain" id="rename">修改名称</button><button class="plain danger" id="delete-plan">删除计划</button>
       </div></div>
       <div class="banner">
         <div><p class="kicker" id="plan-meta"></p><h1 id="title" tabindex="-1"></h1><p id="plan-range"></p></div>
         <div class="completion"><strong id="percent"></strong><p id="count"></p><progress id="overall" aria-label="总任务完成进度"></progress></div>
       </div>
-      <section class="part strategy"><h2>备赛重点</h2><p id="strategy"></p></section>
       <div class="adjust-actions">
+        <details class="strategy"><summary>备赛重点</summary><p id="strategy"></p></details>
         <button type="button" class="primary" id="change-plan">AI 调整计划</button>
         <button type="button" class="plain" id="restore-plan" hidden>恢复上一版本</button>
         <span class="muted" id="change-hint"></span>
       </div>
-      <div class="list-head"><h2>每周任务</h2><button type="button" class="plain" id="expand">全部展开</button></div>
-      <p id="save-state" role="status"></p>
-      <div id="weeks"></div>
+      <div class="list-head"><h2>每周任务</h2>
+        <p id="save-state" role="status"></p>
+        <div class="manage-actions">
+          <button type="button" class="plain" id="single-week" hidden>按周查看</button>
+          <button type="button" class="plain" id="expand">全部展开</button>
+        </div>
+      </div>
+      <div id="week-layout">
+        <div id="week-picker">
+          <div id="week-list" role="group" aria-label="选择周次"></div>
+          <select id="week-select" aria-label="选择周次"></select>
+        </div>
+        <div id="weeks"></div>
+      </div>
       <div class="bottom"><a href="/plans">查看全部计划</a><a class="create" href="/plans?new=1">＋ 新建计划</a></div>
     </section>
     <section id="adjustment" hidden>

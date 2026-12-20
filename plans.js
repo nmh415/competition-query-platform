@@ -187,12 +187,41 @@ form.onsubmit = async ev => {
   }
 };
 
+let selectedWeek = 0;
+let allWeeks = false;
+
 function showPlan(plan, message) {
+  const opening = active?.id !== plan.id;
   active = plan;
   const weeks = plan.weeks;
   const today = iso(new Date());
   const current = weeks.findIndex(w => w.start <= today && today <= w.end);
   const first = weeks.findIndex(w => w.tasks.some(t => !t.done));
+  const linked = weeks.findIndex(w => w.tasks.some(t => t.taskId === Number(params.get("task"))));
+  if (opening) {
+    allWeeks = false;
+    selectedWeek = linked >= 0 ? linked : first >= 0 ? first : 0;
+    if (linked < 0) {
+      try {
+        const saved = sessionStorage.getItem("week-" + plan.id);
+        if (saved !== null && weeks[Number(saved)]) selectedWeek = Number(saved);
+      } catch { /* Use the first unfinished week. */ }
+    }
+  }
+  selectedWeek = Math.min(selectedWeek, weeks.length - 1);
+  $("week-list").replaceChildren(...weeks.map((w,i) => {
+    const button = el("button");
+    button.type = "button";
+    button.setAttribute("aria-controls", "week-" + i);
+    button.append(el("strong", "第 " + (i+1) + " 周" + (i === current ? " · 本周" : "")),
+      el("small"), el("span", range(w.start,w.end)), el("progress"));
+    button.onclick = () => {
+      selectWeek(i);
+      if ($("weeks").getBoundingClientRect().top < 0) $("week-layout").scrollIntoView();
+    };
+    return button;
+  }));
+  $("week-select").replaceChildren(...weeks.map((w,i) => new Option("",i)));
   $("title").textContent = plan.title || plan.name;
   $("event-link").hidden = !!plan.withdrawn;
   $("offline-event").hidden = !plan.withdrawn;
@@ -203,8 +232,8 @@ function showPlan(plan, message) {
   $("strategy").textContent = plan.strategy;
   $("weeks").replaceChildren(...weeks.map((w,i) => {
     const row = el("details","","week");
-    const target = Number(params.get("task"));
-    row.open = target ? w.tasks.some(t => t.taskId === target) : i === (first === -1 ? 0 : first);
+    row.id = "week-" + i;
+    row.open = allWeeks || i === selectedWeek;
     const header = el("summary");
     const title = el("div");
     const mins = w.tasks.reduce((total,t)=>total+t.minutes,0);
@@ -252,8 +281,9 @@ function showPlan(plan, message) {
     return row;
   }));
   $("detail").hidden = false;
+  selectWeek(selectedWeek, allWeeks);
   updateProgress(message);
-  if (params.has("task")) {
+  if (opening && params.has("task")) {
     const task = Number(params.get("task"));
     const link = Array.from($("weeks").querySelectorAll(".practice-link")).find(a => a.href.endsWith("&task="+task));
     link?.scrollIntoView({block:"center"});
@@ -261,11 +291,39 @@ function showPlan(plan, message) {
   expandLabel();
 }
 
+function selectWeek(index, showAll = false) {
+  selectedWeek = index;
+  allWeeks = showAll;
+  $("week-select").value = String(index);
+  $("week-picker").hidden = allWeeks || active.weeks.length === 1;
+  $("single-week").hidden = !allWeeks;
+  $("expand").hidden = active.weeks.length === 1;
+  for (const [i, row] of [...$("weeks").children].entries()) {
+    row.hidden = !allWeeks && i !== index;
+    if (!allWeeks) row.open = i === index;
+    $("week-list").children[i].setAttribute("aria-pressed", String(i === index));
+  }
+  if (!showAll) {
+    try { sessionStorage.setItem("week-" + active.id, String(index)); } catch { /* Optional. */ }
+    if (params.has("task") && !active.weeks[index].tasks.some(t => t.taskId === Number(params.get("task")))) {
+      params.delete("task");
+      history.replaceState(null,"","/plans?id=" + active.id);
+    }
+  }
+  expandLabel();
+}
+$("week-select").onchange = () => {
+  selectWeek(Number($("week-select").value));
+  if ($("week-layout").getBoundingClientRect().top < 0) $("week-layout").scrollIntoView();
+};
+$("single-week").onclick = () => selectWeek(selectedWeek);
+
 function expandLabel() {
   $("expand").textContent = $("weeks").querySelector("details:not([open])") ? "全部展开" : "全部收起";
 }
 $("expand").onclick = () => {
-  const open = !!$("weeks").querySelector("details:not([open])");
+  const open = !allWeeks || !!$("weeks").querySelector("details:not([open])");
+  if (!allWeeks) selectWeek(selectedWeek, true);
   for (const week of $("weeks").children) week.open = open;
   expandLabel();
 };
@@ -278,6 +336,14 @@ function updateProgress(message) {
     done += count;
     total += w.tasks.length;
     row.querySelector(".week-count").textContent = !w.tasks.length ? "无任务" : count === w.tasks.length ? "✓ 已完成" : count + " / " + w.tasks.length + " 项";
+    const button = $("week-list").children[i];
+    const status = row.querySelector(".week-count").textContent;
+    button.querySelector("small").textContent = status;
+    const progress = button.querySelector("progress");
+    progress.max = w.tasks.length || 1;
+    progress.value = count;
+    progress.setAttribute("aria-label", "第 " + (i+1) + " 周完成进度");
+    $("week-select").options[i].textContent = button.querySelector("strong").textContent + "　" + status;
     row.querySelectorAll("input").forEach((input,j) => {input.checked = w.tasks[j].done;});
   });
   $("change-plan").disabled = done === total || !!active.withdrawn;
@@ -287,7 +353,7 @@ function updateProgress(message) {
   $("overall").value = done;
   $("percent").textContent = percent(done,total);
   $("count").textContent = total ? "已完成 " + done + " / " + total + " 项" : "等待添加任务";
-  $("save-state").textContent = !total ? "展开任意一周，添加你的第一项任务。" : message;
+  $("save-state").textContent = !total ? "选择周次，添加你的第一项任务。" : message;
 }
 
 $("weeks").onchange = async ({target}) => {
@@ -618,7 +684,7 @@ function openEditor(op, index, task) {
         history.replaceState(null,"","/plans?id="+plan.id);
       }
       showPlan(plan, {add:"任务已添加。",edit:"任务已更新。",remove:"任务已删除，训练记录已保留。",rename:"计划名称已保存。"}[op]);
-      [...$("weeks").children].forEach((row,i)=>{row.open=expanded[i];});
+      if (allWeeks) [...$("weeks").children].forEach((row,i)=>{row.open=expanded[i];});
       if (week) $("weeks").children[index].querySelector(".add-task").focus({preventScroll:true});
     } catch (err) {
       $("edit-error").textContent = err.message;

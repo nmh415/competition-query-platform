@@ -61,3 +61,52 @@
 #remove-error {color:#993420}
 #delete-question {white-space:nowrap}
 #exercise .split {flex-wrap:wrap}
+
+.studio.solving { display:block; margin-top:22px }
+.planner:has(.solving) > .banner { padding-block:16px }
+.planner:has(.solving) > .banner h1 { font-size:clamp(24px,2.6vw,32px); margin:4px 0 }
+#exercise {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
+  align-items:start; gap:clamp(20px,2.6vw,38px); scroll-margin-top:18px
+}
+.prompt-pane { position:sticky; top:18px; max-height:calc(100vh - 36px); overflow:auto; padding:4px 10px 0 3px }
+.answer-pane {
+  border:2px solid var(--ink); background:white; border-radius:16px; padding:clamp(14px,1.7vw,24px);
+  box-shadow:3px 4px var(--ink); min-width:0; scroll-margin-top:18px
+}
+.answer-pane .actions { margin-top:14px; gap:12px 18px }
+.answer-pane #answer { max-width:100%; min-height:200px; border-radius:9px }
+.answer-pane #result { padding:0; margin:0; border:0 }
+.answer-pane #verdict { font-size:21px }
+.answer-pane #attempt-log { padding:0; margin-top:18px; border-top:1px dashed var(--rule) }
+#attempt-log > summary { padding-top:13px; font-weight:650 }
+#attempts summary { font-size:14px }
+.review-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding-bottom:12px; margin-bottom:16px; border-bottom:1px solid var(--rule) }
+.answer-pane .review-choices button { min-height:39px; padding:3px 0; font-size:14px; background:transparent }
+.answer-pane .review-choices button:hover { background:#fff1ae }
+.answer-pane .review-choices button[aria-pressed=true] { background:var(--blue) }
+#history-dialog { padding:0; width:min(520px,93vw); border:2px solid var(--ink); border-radius:16px; color:var(--ink); background:white }
+#history-dialog::backdrop { background:rgba(23,30,65,.38) }
+#history-dialog #history { margin:0; border:0; box-shadow:none }
+#history-dialog .split { padding-right:78px }
+#history-close { position:absolute; top:14px; right:20px }
+@media(max-width:850px) {
+  #exercise { grid-template-columns:minmax(0,1fr); gap:12px }
+  .prompt-pane { position:static; max-height:none; overflow:visible; padding:0 }
+  .criteria { margin-bottom:6px }
+}
+@media(max-width:400px),(min-width:851px) and (max-width:910px) {
+  .answer-pane .review-choices button { font-size:13px }
+}
+@media(max-width:335px) { .review-choices { grid-template-columns:1fr 1fr } }
+
+.pane-links { display:none }
+@media(max-width:850px) {
+  .pane-links {
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; position:sticky; top:0; z-index:1;
+    background:var(--paper); padding:8px 0; border-bottom:1px solid var(--rule)
+  }
+  .pane-links button { padding:6px 0; background:white; border:1px solid var(--blue); border-radius:9px; font-size:15px }
+  #to-answer { background:var(--blue); color:white }
+  .answer-pane,.answer-pane :is(textarea,button,summary) { scroll-margin-top:72px }
+}

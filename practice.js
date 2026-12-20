@@ -99,7 +99,27 @@ function showAttempts() {
   }));
 }
 
+$("to-question").onclick = () => $("exercise").scrollIntoView();
+$("to-answer").onclick = () => document.querySelector(".answer-pane").scrollIntoView();
+
+const reviews = [...document.querySelectorAll(".review-choices button")];
+function switchReview(section) {
+  for (const button of reviews) {
+    const id = button.getAttribute("aria-controls");
+    button.setAttribute("aria-pressed", String(id === section));
+    $(id).hidden = id !== section;
+  }
+  $("result").hidden = section === "submit-answer";
+}
+for (const button of reviews) button.onclick = () => switchReview(button.getAttribute("aria-controls"));
+$("history-open").onclick = () => $("history-dialog").showModal();
+$("history-close").onclick = () => $("history-dialog").close();
+
 function showExercise(data) {
+  $("studio").classList.add("solving");
+  $("history-link").hidden = true;
+  $("history-open").hidden = false;
+  $("history-dialog").append($("history"));
   $("removed-attempt").hidden = true;
   current = data;
   $("setup").hidden = true;
@@ -125,7 +145,10 @@ function showExercise(data) {
   $("answer").readOnly = !!latest;
   $("answer-area").querySelector("button").hidden = !!latest;
   $("answer-area").querySelector(".fine").hidden = !!latest;
-  $("result").hidden = !latest;
+  $("attempt-log").open = false;
+  $("to-answer").textContent = latest ? "作答与评价 ↓" : "去作答 ↓";
+  $("review-actions").hidden = document.querySelector(".review-choices").hidden = !latest;
+  switchReview(latest ? "review-summary" : "submit-answer");
   if (latest) {
     $("saved").textContent = "第 " + data.attempts.length + " 次 · 已保存";
     $("verdict").textContent = "AI 评价 · " + latest.review.level;
@@ -140,7 +163,9 @@ function count() {
 }
 $("answer").oninput = count;
 $("redo").onclick = () => {
-  $("result").hidden = true;
+  $("to-answer").textContent = "去作答 ↓";
+  $("review-actions").hidden = document.querySelector(".review-choices").hidden = true;
+  switchReview("submit-answer");
   $("answer").readOnly = false;
   $("answer-area").querySelector("button").hidden = false;
   $("answer-area").querySelector(".fine").hidden = false;
@@ -167,7 +192,7 @@ async function submit(path, payload, grading) {
     showExercise(q);
     const target = $(grading ? "verdict" : "topic");
     target.focus({preventScroll:true});
-    target.scrollIntoView({block:"start"});
+    (grading ? document.querySelector(".answer-pane") : $("exercise")).scrollIntoView({block:"start"});
   } catch (err) {
     error(err);
   } finally {
@@ -218,7 +243,10 @@ async function init() {
     $("loading").hidden = true;
     $("studio").hidden = false;
     if (records) showHistory();
-    if (location.hash === "#history") $("history").scrollIntoView();
+    if (location.hash === "#history") {
+      if (current) $("history-dialog").showModal();
+      else $("history").scrollIntoView();
+    }
   }
 }
 window.addEventListener("beforeunload", event => {

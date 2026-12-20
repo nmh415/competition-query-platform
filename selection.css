@@ -24,7 +24,6 @@
 .selection :is(button, input, textarea, select, summary):focus-visible { outline:3px solid #b25915; outline-offset:3px; }
 .profile-part, .report-intro { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.55fr); gap:32px; padding:30px 0; border-bottom:1px solid var(--rule); }
 .selection h2 { font-size:clamp(22px,2.2vw,28px); }
-.profile-part h2 span { color:var(--blue); font:500 17px var(--mono); vertical-align:3px; margin-right:5px; }
 .profile-part > div:first-child p, .compare-hint, #scope, .privacy-note, #input-recap { font-size:14px; color:var(--muted); }
 .profile-part > div:first-child p { margin-top:9px; }
 .profile-inputs { display:grid; min-width:0; gap:19px; grid-template-columns:minmax(0,1fr); }
@@ -162,3 +161,57 @@
   [data-name=directions] .choices { grid-template-columns:minmax(0,1fr); }
 }
 .selection .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+#steps { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:28px 0 4px; scroll-margin-top:12px }
+#steps button {
+  display:flex; justify-content:center; align-items:center; gap:10px; color:var(--muted);
+  font-weight:650; border:0; border-bottom:3px solid var(--rule); background:none; padding:9px 0 14px
+}
+#steps span {
+  display:grid; place-items:center; width:30px; height:30px; font:700 16px var(--sans);
+  background:white; border:2px solid var(--ink); border-radius:50%; color:var(--ink);
+}
+#steps button:hover,#steps .complete,#steps [aria-current] { color:var(--blue); border-color:var(--blue) }
+#steps [aria-current] span { background:var(--yellow); box-shadow:1px 2px var(--ink) }
+#steps .complete span { background:var(--blue); color:white }
+#profile-view .selection-hero { padding-block:22px }
+#profile-view h1 { font-size:clamp(25px,3vw,38px); margin:7px 0 }
+#profile-fields .profile-part { padding-block:24px }
+#profile-fields .profile-inputs { gap:14px }
+#clear { margin-right:auto; color:var(--muted) }
+#more .alternative { border-bottom:1px solid var(--rule) }
+#more .alternative summary { font-weight:650; cursor:pointer; padding:16px 0 }
+#more .alternative small { margin-left:14px; color:var(--blue) }
+@media(max-width:650px) {
+  #steps { gap:5px; margin-top:19px }
+  #steps button { flex-direction:column; gap:5px; font-size:14px; padding:6px 0 10px }
+  #steps span { width:26px; height:26px; font-size:14px }
+  #selection-form .form-end { gap:10px; padding-top:15px }
+  #selection-form .form-end button { font-size:14px }
+  #selection-form .primary-action { padding-inline:12px; gap:6px }
+  #profile-view .selection-hero h1 { margin-top:18px }
+}
+
+@media(min-width:900px) {
+  .step-pair { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:32px }
+  .step-pair[data-step="2"] { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) }
+  .step-pair .profile-part { grid-template-columns:1fr; align-content:start; gap:16px; min-width:0 }
+  .step-pair .profile-part > div:first-child p { display:block; margin-top:5px }
+  .step-pair [data-name=directions] .choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #assessments { gap:10px }
+  #assessments .choices { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #assessments label { gap:5px; padding:6px }
+  #profile-fields .step-pair .profile-inputs { gap:10px }
+}
+@media(min-height:540px) {
+  #selection-form .form-end {
+    position:sticky; bottom:0; padding:12px 0 15px; z-index:2; background:var(--paper);
+    box-shadow:0 -1px var(--rule)
+  }
+  #selection-form :is(input,select,textarea,summary) { scroll-margin-bottom:94px }
+}
+
+@media(min-width:1080px) {
+  #assessments legend { float:left; width:19%; padding-top:10px; padding-right:5px }
+  #assessments .choices { margin-top:0 }
+}

@@ -15,7 +15,8 @@
     <nav aria-label="主导航"><a href="/#list">赛事目录</a><a href="/select">AI 智能选赛</a><a href="/plans" aria-current="page">我的备赛</a><a href="/admin">赛事管理</a></nav>
   </div></header>
   <main class="wrap planner">
-    <div class="bread"><a id="back" href="/plans">← 我的备赛</a><a href="#history">查看训练记录 ↓</a></div>
+    <div class="bread"><a id="back" href="/plans">← 我的备赛</a><a id="history-link" href="#history">查看训练记录 ↓</a>
+      <button type="button" class="plain" id="history-open" hidden>查看训练记录</button></div>
     <section class="banner">
       <div><p class="kicker" id="context">我的备赛　/　专项练习</p><h1>AI 模拟训练</h1>
         <p id="intro">选一场比赛，练一道题。提交答案后，查看错在哪里、下一步怎么练。</p></div>
@@ -49,28 +50,44 @@
           </form>
         </section>
         <article id="exercise" hidden>
-          <div class="split"><p id="meta"></p><button type="button" class="plain danger" id="delete-question">删除本题</button></div><h2 tabindex="-1" id="topic"></h2>
-          <p class="copy" id="question"></p>
-          <div class="criteria"><h3>作答要求</h3><p class="copy" id="criteria"></p></div>
-          <form method="post" id="submit-answer">
-            <fieldset id="answer-area">
-              <div class="split"><label for="answer">你的答案</label><span class="muted" id="length"></span></div>
-              <textarea id="answer" maxlength="6000" required rows="8" spellcheck="false" placeholder="写下答案和推理过程，也可以粘贴代码。"></textarea>
-              <p class="fine">提交后，原题和答案会发送至 DeepSeek 评价。编程题只分析代码，不会执行。</p>
-              <div class="actions"><button type="submit" class="primary">提交答案并查看评价 →</button>
-                <a id="skip" href="/practice">换一道题</a></div>
-            </fieldset>
-          </form>
-          <section id="result" hidden>
-            <div class="split"><h2 id="verdict" tabindex="-1"></h2><span id="saved" class="muted"></span></div>
-            <p id="feedback" class="copy"></p>
-            <h3>错误分析</h3><p class="copy" id="analysis"></p>
-            <h3>参考解法</h3><p class="copy" id="reference"></p>
-            <h3>下一步怎么练</h3><p class="copy" id="next"></p>
-            <div class="actions"><button class="primary" id="redo">修改后再练</button><a id="again" href="/practice">换一道题 →</a></div>
-          </section>
-          <p class="notice" id="removed-attempt" role="status" hidden>已删除本次作答及评价。</p>
-          <section id="attempt-log" hidden><h2>本题作答记录</h2><div id="attempts"></div></section>
+          <div class="pane-links">
+            <button type="button" id="to-question">查看题目 ↑</button>
+            <button type="button" id="to-answer">去作答 ↓</button>
+          </div>
+          <div class="prompt-pane" tabindex="0" role="region" aria-label="题目和作答要求">
+            <div class="split"><p id="meta"></p><button type="button" class="plain danger" id="delete-question">删除本题</button></div><h2 tabindex="-1" id="topic"></h2>
+            <p class="copy" id="question"></p>
+            <div class="criteria"><h3>作答要求</h3><p class="copy" id="criteria"></p></div>
+          </div>
+          <div class="answer-pane">
+            <div class="review-choices" role="group" aria-label="查看作答和解析" hidden>
+              <button type="button" aria-controls="submit-answer">我的答案</button>
+              <button type="button" aria-controls="review-summary">AI 评价</button>
+              <button type="button" aria-controls="analysis">错误分析</button>
+              <button type="button" aria-controls="reference">参考解法</button>
+            </div>
+            <form method="post" id="submit-answer">
+              <fieldset id="answer-area">
+                <div class="split"><label for="answer">你的答案</label><span class="muted" id="length"></span></div>
+                <textarea id="answer" maxlength="6000" required rows="8" spellcheck="false" placeholder="写下答案和推理过程，也可以粘贴代码。"></textarea>
+                <p class="fine">提交后，原题和答案会发送至 DeepSeek 评价。编程题只分析代码，不会执行。</p>
+                <div class="actions"><button type="submit" class="primary">提交答案并查看评价 →</button>
+                  <a id="skip" href="/practice">换一道题</a></div>
+              </fieldset>
+            </form>
+            <section id="result" hidden>
+              <div class="split"><h2 id="verdict" tabindex="-1"></h2><span id="saved" class="muted"></span></div>
+              <div id="review-summary">
+                <p id="feedback" class="copy"></p>
+                <h3>下一步怎么练</h3><p class="copy" id="next"></p>
+              </div>
+              <p class="copy" id="analysis"></p>
+              <p class="copy" id="reference"></p>
+            </section>
+            <div class="actions" id="review-actions" hidden><button class="primary" id="redo">修改后再练</button><a id="again" href="/practice">换一道题 →</a></div>
+            <p class="notice" id="removed-attempt" role="status" hidden>已删除本次作答及评价。</p>
+            <details id="attempt-log" hidden><summary>本题作答记录</summary><div id="attempts"></div></details>
+          </div>
         </article>
         <p id="busy" role="status" hidden></p>
         <div id="problem" role="alert" hidden><p></p><a href="/practice">返回模拟训练</a></div>
@@ -83,6 +100,9 @@
         <div id="records"></div><a class="other" href="/practice">自由选赛练习 →</a>
       </aside>
     </div>
+    <dialog id="history-dialog" aria-label="训练记录">
+      <button type="button" id="history-close" class="plain" autofocus>关闭 ×</button>
+    </dialog>
     <dialog class="study-modal" id="remove-dialog" aria-labelledby="remove-title">
       <p id="remove-topic" class="dialog-caption"></p>
       <h2 id="remove-title"></h2>

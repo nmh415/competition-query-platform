@@ -8,6 +8,52 @@ const ratings = new Map();
 let busy = false;
 let lastResult;
 let ready = false;
+let step = 0;
+const steps = [...$("steps").querySelectorAll("button")];
+const parts = [...form.querySelectorAll("[data-step]")];
+
+function displayStep(index, focus = true) {
+  step = index;
+  parts.forEach(part => { part.hidden = Number(part.dataset.step) !== step; });
+  steps.forEach((button, i) => {
+    if (step === i) button.setAttribute("aria-current", "step");
+    else button.removeAttribute("aria-current");
+    button.classList.toggle("complete", i < step);
+  });
+  $("previous-step").hidden = step === 0;
+  $("next-step").hidden = step === steps.length - 1;
+  $("submit-profile").hidden = !$("next-step").hidden;
+  $("problem").hidden = true;
+  if (focus) {
+    steps[step].focus({preventScroll:true});
+    if ($("steps").getBoundingClientRect().top < 0) $("steps").scrollIntoView();
+  }
+}
+
+// Keep all inputs in the form so changing steps never discards the profile.
+function validateBefore(end) {
+  checkMultiple();
+  const invalid = parts.find(part => Number(part.dataset.step) < end && part.querySelector("input:invalid,select:invalid,textarea:invalid"));
+  if (!invalid) return true;
+  if (!$("result-view").hidden) {
+    history.replaceState(null, "", location.pathname);
+    view();
+  }
+  displayStep(Number(invalid.dataset.step));
+  invalid.querySelector("input:invalid,select:invalid,textarea:invalid").reportValidity();
+  return false;
+}
+
+function goToStep(index) {
+  if (busy || index < 0 || index >= steps.length) return;
+  if (index <= step || validateBefore(index)) {
+    displayStep(index);
+    remember();
+  }
+}
+steps.forEach((button, i) => { button.onclick = () => goToStep(i); });
+$("previous-step").onclick = () => goToStep(step - 1);
+$("next-step").onclick = () => goToStep(step + 1);
 
 function node(tag, text, cls) {
   const el = document.createElement(tag);
@@ -50,7 +96,7 @@ function restore(profile) {
 function remember() {
   if (busy) return;
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify({profile: collect(), result: lastResult}));
+    sessionStorage.setItem(storageKey, JSON.stringify({profile: collect(), result: lastResult, step}));
   } catch { /* The in-memory form still works if storage is blocked. */ }
 }
 
@@ -217,7 +263,13 @@ function showResult() {
   $("scope").textContent = "已比较 " + count + " 场" + (count === ranking.length ? "" : "，展示入选的 " + ranking.length + " 场");
   $("comparison").replaceChildren(comparison(ranking));
   $("others").hidden = ranking.length < 2;
-  $("more").replaceChildren(...ranking.slice(1).map(event => describe(event, false)));
+  $("more").replaceChildren(...ranking.slice(1).map(event => {
+    const row = node("details", "", "alternative");
+    const label = node("summary", event.name);
+    label.append(node("small", event.fit));
+    row.append(label, describe(event, false));
+    return row;
+  }));
   $("profile-view").hidden = true;
   $("result-view").hidden = false;
   document.title = "选赛结果 · " + first.name;
@@ -241,7 +293,7 @@ function view(scroll = true) {
 
 function setBusy(value) {
   busy = value;
-  for (const key of ["profile-fields","submit-profile","clear","edit","again","retry"]) $(key).disabled = value;
+  for (const key of ["profile-fields","submit-profile","next-step","previous-step","clear","edit","again","retry"]) $(key).disabled = value;
   $("problem").hidden = true;
   $("progress").hidden = !value;
   $("report-body").hidden = value;
@@ -258,12 +310,7 @@ function errorMessage(message) {
 
 async function analyze() {
   if (busy) return;
-  if (!$("result-view").hidden && !form.checkValidity()) {
-    history.replaceState(null, "", location.pathname);
-    view();
-  }
-  checkMultiple();
-  if (!form.reportValidity()) return;
+  if (!validateBefore(steps.length)) return;
   const profile = collect();
   remember();
   setBusy(true);
@@ -310,6 +357,7 @@ async function init() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (saved) {restore(saved.profile);lastResult = saved.result;
+      if (Number.isInteger(saved.step) && steps[saved.step]) step = saved.step;
       if (lastResult?.ranking.some(e => !options.eventIds.includes(e.id))) {
         lastResult = null;
         remember();
@@ -321,6 +369,7 @@ async function init() {
   } catch { /* Start with an empty form. */ }
   updateSkills();
   checkMultiple();
+  displayStep(step, false);
   view(false);
 }
 
@@ -344,8 +393,13 @@ form.addEventListener("input", ({target}) => {
   lastResult = null;
   remember();
 });
-form.addEventListener("submit", event => {event.preventDefault();analyze();});
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  if (step < steps.length - 1) goToStep(step + 1);
+  else analyze();
+});
 $("edit").onclick = () => {
+  displayStep(0, false);
   history.replaceState(null, "", location.pathname);
   view();
 };
@@ -354,6 +408,7 @@ $("retry").onclick = () => ready ? analyze() : init();
 $("clear").onclick = () => {
   if (!confirm("清空本次填写和选赛结果？")) return;
   form.reset();
+  displayStep(0, false);
   ratings.clear();
   updateSkills();
   lastResult = null;

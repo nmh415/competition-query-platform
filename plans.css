@@ -195,3 +195,57 @@ progress::-webkit-progress-value { background:var(--blue); }
   .task-line .practice-link {margin:0}
   .manage-actions {gap:12px}
 }
+
+#detail .banner { padding:18px clamp(18px,3vw,34px) }
+#detail #title { margin:4px 0 }
+.planner:has(#detail:not([hidden])) .practice-access { display:none }
+#detail .strategy { margin-left:auto; order:1; padding:7px 0 }
+#detail .strategy[open] { width:100% }
+#detail .list-head { flex-wrap:wrap; gap:5px 16px }
+#detail .list-head .manage-actions { margin-left:auto }
+#detail .adjust-actions { border-bottom:1px dashed var(--rule); padding-bottom:14px }
+#detail .bread { flex-wrap:wrap; gap:4px 16px }
+#detail .strategy summary { font-weight:650; width:fit-content }
+#strategy { margin:8px 0 }
+#detail .adjust-actions { margin:14px 0 }
+#detail .list-head { margin-top:17px }
+#week-layout { margin-top:14px; display:flex; gap:22px; align-items:start }
+#week-layout #weeks { margin:0; flex:1; min-width:0 }
+#week-picker { width:218px; position:sticky; top:12px }
+#week-list { display:grid; gap:8px; max-height:calc(100vh - 32px); overflow-y:auto; padding:5px }
+#week-list button {
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px;
+  border:2px solid transparent; border-radius:12px; color:var(--ink);
+  background:#f0efe8; padding:12px; text-align:left; font:inherit; cursor:pointer
+}
+#week-list button:hover { border-color:var(--blue) }
+#week-list [aria-pressed=true] { border-color:var(--ink); box-shadow:2px 3px var(--ink); background:#ffe475 }
+#week-list small { font-weight:650; color:var(--blue) }
+#week-list span,#week-list progress { grid-column:1/-1 }
+#week-list span { font-size:13px; color:var(--muted) }
+#week-list progress { height:5px; margin:3px 0 }
+#week-layout .tasks { padding:12px 0 0; border-bottom:0 }
+#week-layout .add-task { margin-bottom:6px }
+#week-select { display:none }
+@media(max-width:1000px) {
+  #week-layout .task-line { display:block }
+  #week-layout .task-line .manage-actions { justify-content:flex-end }
+}
+@media(max-width:760px) {
+  #week-layout { display:block }
+  #week-picker { width:100%; z-index:1; top:0; background:var(--paper); padding:6px 0; margin-bottom:6px }
+  #week-select { margin:0 }
+  #detail .adjust-actions { gap:6px 14px; padding-bottom:8px }
+  #change-hint { order:2; font-size:13px }
+  #detail #save-state { flex-basis:100%; order:1 }
+  #detail .list-head { margin-top:10px }
+  #detail .adjust-actions .primary { font-size:15px; padding:7px 10px }
+  #week-layout { margin-top:4px }
+  #week-layout :is(button,input,a) { scroll-margin-top:72px }
+  #week-list { display:none }
+  #week-select { display:block; width:100%; max-width:100%; padding:10px; color:var(--ink); background:#ffe475; border:2px solid var(--ink); border-radius:10px }
+  #detail .banner { gap:10px }
+  #detail .completion { width:100% }
+  #detail .completion strong { font-size:24px }
+  #detail .manage-actions { gap:10px }
+}
