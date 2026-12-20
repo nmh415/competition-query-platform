@@ -1,9 +1,7 @@
-.desktop .event-shortcuts { display:flex; gap:12px 22px; flex-wrap:wrap; align-items:center; padding-top:14px; }
-.event-shortcuts a { font-size:14px; text-decoration:none; padding:5px 0; color:var(--muted); }
-.event-shortcuts a:nth-last-child(2) { margin-left:auto; }
-.event-shortcuts a:nth-last-child(-n+2) { color:var(--blue); font-weight:650; }
-.event-shortcuts a:hover { text-decoration:underline; }
-.desktop #main .cover { margin-top:14px; }
+.desktop .event-shortcuts { display:flex; gap:12px 22px; flex-wrap:wrap; align-items:center; padding-top:12px; justify-content:flex-end }
+.event-shortcuts a { font-size:14px; text-decoration:none; padding:5px 0; color:var(--blue); font-weight:650 }
+.event-shortcuts a:hover { text-decoration:underline }
+.desktop #main:has(.event-tabs) .cover { margin-top:10px }
 .desktop .practice-access { margin-bottom:10px; }
 @media(min-width:651px) {
   .desktop .timeline:has(time span + span) time span:first-of-type { order:-1; flex-basis:100%; }

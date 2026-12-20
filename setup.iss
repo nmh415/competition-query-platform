@@ -2,10 +2,10 @@
 [Setup]
 AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}
 AppName={#Title}
-AppVersion=3.0.0.1
-VersionInfoVersion=3.0.0.1
-VersionInfoDescription={#Title} 3.0 RC1 候选版
-AppVerName={#Title} 3.0 RC1 候选版
+AppVersion=3.0.0.2
+VersionInfoVersion=3.0.0.2
+VersionInfoDescription={#Title} 3.0 RC2 候选版
+AppVerName={#Title} 3.0 RC2 候选版
 DefaultDirName={localappdata}\Programs\ContestAssistant
 PrivilegesRequired=lowest
 Uninstallable=not IsVerificationCopy
@@ -20,7 +20,7 @@ WizardStyle=modern
 SetupIconFile=app.ico
 UninstallDisplayIcon={app}\ContestAssistant.exe
 OutputDir=dist
-OutputBaseFilename=ContestAssistant-3.0-rc1-Setup-x64
+OutputBaseFilename=ContestAssistant-3.0-rc2-Setup-x64
 Compression=lzma2/fast
 SolidCompression=yes
 CloseApplications=yes

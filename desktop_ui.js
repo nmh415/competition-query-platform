@@ -18,7 +18,7 @@
   if (event) {
     const shortcuts = document.createElement("div");
     shortcuts.className = "wrap event-shortcuts";
-    shortcuts.append(...nav.querySelectorAll('a[href^="#"]'),
+    shortcuts.append(
       link("/plans?event=" + event[1], "制订备赛计划 →"),
       link("/practice?event=" + event[1], "练一道题 →"));
     header.after(shortcuts);
@@ -120,7 +120,7 @@
     const badge = document.createElement("span");
     badge.className = "ai-balance";
     nav.querySelector('a[href="/settings"]').append(badge);
-    for (const note of document.querySelectorAll(".ask-intro p, .privacy-note, p.muted, p.fine")) {
+    for (const note of document.querySelectorAll(".ask-intro p, .privacy-note:not(#coverage), p.muted, p.fine")) {
       if (note.matches(".ask-intro p, .privacy-note") || /^生成时|^生成预览时|^出题会|^提交后/.test(note.textContent)) {
         const usage = link("/settings#ai-key", "查看 AI 用量");
         usage.className = "usage-link";

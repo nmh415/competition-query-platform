@@ -41,4 +41,4 @@ if (!(Test-Path -LiteralPath $lang)){
 if ((Get-FileHash -LiteralPath $lang).Hash -ne "BF0751FA176569C6FAA2F6E17ED2734617BEF325D5CC06EAE030FDD0258EE778") {throw "Review the changed Chinese installer language file before use"}
 & $ISCC "/DResources=$((Resolve-Path -LiteralPath $Resources).Path)" /Qp setup.iss
 if ($LASTEXITCODE) {throw "Inno Setup failed"}
-Get-FileHash -LiteralPath "dist\ContestAssistant-3.0-rc1-Setup-x64.exe"
+Get-FileHash -LiteralPath "dist\ContestAssistant-3.0-rc2-Setup-x64.exe"

@@ -122,6 +122,23 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(self.request(path, cookie)[0], 200)
         self.assertIn("答题评价", self.request("/settings",cookie)[2].decode())
 
+    def test_candidate_interactions_are_served_in_desktop(self):
+        self.start()
+        _, cookie, _ = self.request("/start/" + self.server.launch_code)
+        cookie = cookie.split(";")[0]
+        for path, controls in {
+            "/events/1": [b'/ask.js', b'id="registration"', b'id="benefits"'],
+            "/ask.js": [b"setupEventSections();", b"event-tabs"],
+            "/select": [b'id="steps"', b'id="next-step"', b'id="previous-step"'],
+            "/plans": [b'id="week-list"', b'id="week-select"', b'id="single-week"'],
+            "/practice": [b'prompt-pane', b'answer-pane', b'review-choices', b'id="history-dialog"'],
+        }.items():
+            with self.subTest(path=path):
+                status, _, body = self.request(path, cookie)
+                self.assertEqual(status, 200)
+                for control in controls:
+                    self.assertIn(control, body)
+
     def test_desktop_upgrade_preserves_edits(self):
         from desktop import prepare_database
         with closing(sqlite3.connect(self.db)) as db, db:
@@ -166,19 +183,19 @@ class DesktopTests(unittest.TestCase):
             self.assertNotIn("admin."+ext, assets)
         setup = (root/"setup.iss").read_text(encoding="utf-8")
         self.assertIn("AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}",setup)
-        self.assertIn("AppVersion=3.0.0.1",setup)
-        self.assertIn("ContestAssistant-3.0-rc1-Setup-x64",setup)
-        self.assertIn("3.0 RC1",(root/"settings.html").read_text(encoding="utf-8"))
+        self.assertIn("AppVersion=3.0.0.2",setup)
+        self.assertIn("ContestAssistant-3.0-rc2-Setup-x64",setup)
+        self.assertIn("3.0 RC2",(root/"settings.html").read_text(encoding="utf-8"))
 
     def test_candidate_metadata(self):
         root = Path(__file__).parent
         build = (root / "build.ps1").read_text(encoding="utf-8")
         version = (root / "version_info.txt").read_text(encoding="utf-8")
-        self.assertIn("ContestAssistant-3.0-rc1-Setup-x64.exe", build)
+        self.assertIn("ContestAssistant-3.0-rc2-Setup-x64.exe", build)
         self.assertIn("--version-file version_info.txt", build)
-        self.assertIn("3.0 RC1", version)
-        self.assertIn("filevers=(3,0,0,1)", version)
-        self.assertIn("3.0 RC1", (root / "setup.iss").read_text(encoding="utf-8"))
+        self.assertIn("3.0 RC2", version)
+        self.assertIn("filevers=(3,0,0,2)", version)
+        self.assertIn("3.0 RC2", (root / "setup.iss").read_text(encoding="utf-8"))
 
     def test_clean_install(self):
         with closing(sqlite3.connect(self.db)) as db:
