@@ -35,6 +35,15 @@ class SelectionTests(unittest.TestCase):
         self.db = Path(folder.name) / "test.sqlite3"
         initialize(self.db)
 
+    @patch("selection.complete_json", side_effect=sample)
+    def test_solo_preference_overrides_team_only_top_pick(self, model):
+        result = recommend(self.db, dict(PROFILE, team="只想个人参赛"))
+        self.assertNotEqual(result["ranking"][0]["id"], 5)
+        self.assertIn("不能单人参赛", result["ranking"][-1]["teamFit"])
+        self.assertEqual(result["ranking"][-1]["fit"], "暂不优先")
+        self.assertNotEqual(result["summary"], "测试")
+        self.assertEqual(recommend(self.db, PROFILE)["ranking"][0]["id"], 5)
+
     def test_profile(self):
         for changes in ({"hours":0},{"hours":-1},{"hours":True},{"hours":3.25},{"hours":169},
                         {"goals":[]},{"year":"invalid"},{"major":"  "},{"strengths":["无效"]}):

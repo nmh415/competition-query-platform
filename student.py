@@ -18,10 +18,11 @@ def html(page):
 
 
 def render_home(records, query, desktop=False, email=""):
-    template = 'index.html' if desktop else 'home.html'
-    page = ET.fromstring((ROOT / template).read_text(encoding="utf-8").split("\n", 1)[1])
+    page = ET.fromstring((ROOT / "home.html").read_text(encoding="utf-8").split("\n", 1)[1])
     if desktop:
-        node(page.find(".//nav"), "a", "应用设置", href="/settings")
+        admin = page.find(".//nav/a[@href='/admin']")
+        admin.set("href", "/settings")
+        admin.text = "应用设置"
     if email:
         footer = node(page.find("body"), "footer", id="feedback", **{"class": "wrap feedback"})
         node(footer, "span", "问题与修改建议")
@@ -124,6 +125,8 @@ def render_student(data, email=""):
         node(title, "span", subject, **{"class": "title-subject"})
     else:
         title.text = data["name"]
+    # Keep the edition visible even when the cover has scrolled out of view.
+    page.find(".//div[@class='ask-intro']/p").text = f"{data['edition']} · {data['status']}"
     edition = cover.find(".//div[@class='edition']")
     edition.clear()
     edition.set("class", "edition")

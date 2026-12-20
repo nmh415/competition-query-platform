@@ -87,6 +87,7 @@ async function settings(payload) {
       }
     }
     if (payload) {
+      sessionStorage.removeItem("trial-balance");
       input.value = "";
       feedback.textContent = changeMode ? "已切换服务。" : payload.clear ? "已移除本机密钥。" :
         (trial ? "已加密保存。当前仍使用共享体验，可在上方切换。" : "已加密保存，下次使用 AI 时生效。");

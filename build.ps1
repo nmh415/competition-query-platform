@@ -8,7 +8,8 @@ $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath $PSScriptRoot
 $site = (Get-Content -LiteralPath "cloud_site.txt" -Raw -Encoding UTF8).Trim()
 if ($site -cnotmatch '^https://[a-z0-9][a-z0-9-]{0,61}[a-z0-9]?\.netlify\.app$') {throw "Missing or invalid catalogue origin"}
-$assets = "style.css","ask.js","index.html","detail.html",
+$assets = "style.css","ask.js","home.html","detail.html",
+          "home.css","home.js","campus.css","campus.svg","stickers.svg","plane.svg",
           "plans.html","plans.js","plans.css","practice.html","practice.js","practice.css",
           "desktop_ui.js","desktop_ui.css","cloud_site.txt",
           "selection.html","selection.js","selection.css","compass.svg",

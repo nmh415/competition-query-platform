@@ -50,7 +50,7 @@ form.addEventListener("submit", async event => {
   responseBox.replaceChildren();
   form.setAttribute("aria-busy", "true");
   statusLine.classList.remove("ask-error");
-  statusLine.textContent = "正在查询本届资料并等待 DeepSeek 回答……";
+  statusLine.textContent = "正在核对本届资料，请稍候…";
   try {
     const response = await fetch(form.action, {method: "POST", headers: {"Content-Type":"application/json"},
       body: JSON.stringify({question})});
@@ -63,7 +63,7 @@ form.addEventListener("submit", async event => {
     display(result.parts);
     statusLine.textContent = "已回答";
   } catch {
-    statusLine.textContent = "未能取得答复，请确认本地网站仍在运行后重试。";
+    statusLine.textContent = "暂时无法连接本地服务，问题已保留，请稍后重试。";
     statusLine.classList.add("ask-error");
   } finally {
     window.dispatchEvent(new Event("ai-finished"));

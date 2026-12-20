@@ -105,13 +105,20 @@ class DesktopTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertIn(b"/desktop_ui.js", body)
                 self.assertIn(b"/desktop_ui.css", body)
+                self.assertIn(b"/home.css" if path == "/" else b"/campus.css", body)
+                self.assertNotIn(b"/campus.js", body)
+                if path == "/":
+                    self.assertIn(b'name="catalogue-version"', body)
+                    self.assertIn(b'data-view="list"', body)
+                    self.assertIn(b'href="/settings"', body)
                 self.assertNotIn(b'href="/admin"',body)
         for route in ("/admin","/admin.js","/api/session","/api/events", "/api/events/1"):
             self.assertEqual(self.request(route,cookie)[0],403)
         for route in ("/api/login", "/api/setup", "/api/contact", "/api/events"):
             self.assertEqual(self.request(route,cookie,{"test":1})[0],403)
         self.assertEqual(self.request("/api/sync",cookie)[0],200)
-        for path in ("/practice.js", "/practice.css", "/desktop_ui.js", "/desktop_ui.css"):
+        for path in ("/home.css", "/home.js", "/campus.css", "/plane.svg", "/stickers.svg", "/campus.svg",
+                     "/practice.js", "/practice.css", "/desktop_ui.js", "/desktop_ui.css"):
             self.assertEqual(self.request(path, cookie)[0], 200)
         self.assertIn("答题评价", self.request("/settings",cookie)[2].decode())
 
@@ -144,7 +151,7 @@ class DesktopTests(unittest.TestCase):
         script = Path(__file__).with_name("build.ps1").read_text(encoding="utf-8")
         assets = script.split("$assets = ", 1)[1].split("$extra =", 1)[0]
         for resource in [s[1:] for s in ASSETS if "." in s and not s.startswith("/admin")] + [
-                "settings.html", "cloud_site.txt", "detail.html", "index.html", "practice.html",
+                "settings.html", "cloud_site.txt", "detail.html", "home.html", "practice.html",
                 "selection.html", "plans.html", "cmc.json"]:
             self.assertIn(f'"{resource}"', assets)
             self.assertTrue(Path(__file__).with_name(resource).is_file())
@@ -161,7 +168,7 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}",setup)
         self.assertIn("AppVersion=2.2.0.1",setup)
         self.assertIn("ContestAssistant-2.2-beta1-Setup-x64",setup)
-        self.assertIn("2.2 测试版 1",(root/"settings.html").read_text(encoding="utf-8"))
+        self.assertIn("第十二轮预览",(root/"settings.html").read_text(encoding="utf-8"))
 
     def test_clean_install(self):
         with closing(sqlite3.connect(self.db)) as db:

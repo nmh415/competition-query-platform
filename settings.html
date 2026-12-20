@@ -13,14 +13,14 @@
     <nav><a href="/">返回赛事目录</a></nav>
   </div></header>
   <main class="wrap preferences">
-    <div class="settings-title"><h1>应用设置</h1><span>Windows · 2.2 测试版 1</span></div>
+    <div class="settings-title"><h1>应用设置</h1><span>Windows · 第十二轮预览</span></div>
     <section id="cloud-panel" aria-labelledby="cloud-title">
       <div class="key-head"><h2 id="cloud-title">赛事资料更新</h2><button type="button" id="sync-now" disabled>检查更新</button></div>
       <p id="sync-status" role="status">正在读取本机赛事目录…</p>
       <p>打开应用时自动更新，之后每小时检查一次。断网时仍能查看本机资料。同步赛事时不会上传个人计划、打卡或答案。</p>
     </section>
     <section class="key-panel" id="ai-key">
-      <div class="key-head"><h2>DeepSeek 智能服务</h2><span id="key-state" role="status">正在读取…</span></div>
+      <div class="key-head"><h2>AI 服务与额度</h2><span id="key-state" role="status">正在读取…</span></div>
       <div id="quota-panel" hidden>
         <div class="quota-line"><strong id="quota" role="status"></strong>
           <button type="button" id="refresh-quota">刷新额度</button>
@@ -33,7 +33,7 @@
         <button type="button" id="switch-mode" hidden>切换到共享体验</button>
       </div>
       <details id="key-options">
-      <summary>管理个人密钥<span>可选</span></summary>
+      <summary>管理个人密钥<span>可选，由个人账户付费</span></summary>
       <form id="key-form" autocomplete="off">
         <label for="api-key">个人 API 密钥（选填，使用时由你付费）</label>
         <input type="password" id="api-key" required maxlength="512" autocomplete="new-password" placeholder="粘贴你的 DeepSeek API 密钥" spellcheck="false">

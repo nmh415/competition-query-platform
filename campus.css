@@ -1,4 +1,4 @@
-/* Browser edition only. The desktop version still uses desktop_ui.css. */
+/* Shared campus theme. Desktop-only controls are styled in desktop_ui.css. */
 :root {
   --paper:#fffcf3; --ink:#21264a; --muted:#4b536e; --rule:#d7d6cf;
   --blue:#294bea; --yellow:#ffdc51; --poster:var(--yellow);

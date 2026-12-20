@@ -26,19 +26,19 @@ PROMPT = """你是大学生选赛指导老师，帮第一次参赛的学生做�
 requirements 是站内备赛建议。对照核心能力 skills 的 level、建议专业 majors 和每周建议 hours 具体说明优势与差距。建议不构成参赛门槛，资格以赛事资料为准。先考虑能利用的技能，再给出一个补短板的练习。
 自评由低到高为暂未接触、了解基础、比较熟练、有实践经验。没有自评且未提及的技能只能描述为比赛任务，禁止断言学生欠缺或擅长，可用具体小练习让学生自测。只讨论相关能力，切勿将数学或编程视为通用要求。
 兴趣是偏好，比较全部赛事。方向不明确时依据其余信息探索。库里没有对应方向时直接说明并指出可迁移的技能，不强行给出优先推荐。
-组队资格由程序在表格中单独显示。你只讨论协作成本和分工，不要在任何字段中判断是否符合组队条件，不讨论队伍人数和学校归属。
+程序已核对组队形式并在表格中展示。排序时必须遵守 team_info。只想个人参赛时，不能单独完成的比赛排在可独立参赛的比赛后面。
 每个赛事的 team_info 是已核对的条件，不得与之冲突。没有队友不一定是障碍。不能虚构经历或假定获奖。
 按适合程度从高到低排列。没有队友不等于不能参赛，先读参赛形式和组别。遇到明显不满足的参赛条件要指出，不能列为首选。
 资料为往届或已截止时，只谈为下一届做准备，不提供报名指令，不猜未来日期。所有时间均指平时每周的建议练习量，不是比赛时长。
 加分只能使用对应比赛的 benefits，区分团队排名、个人赛、保研和综测。没有依据就写“暂无校内依据”，不承诺获奖或加分。直接列出奖项、适用的队内排名和分值，保留往届标识，不复述学院公示。
 目标只谈用户选中的目标，不给不同比赛比较获奖概率。不笼统断言谁加分更多，不建议争抢队内排名。如果学生重视加分，说明对应的奖项或排名条件，不要比较无法直接对照的奖项。
-用自然、简洁的中文直接称呼“你”，说明选它相对其他比赛的理由。让每个理由包含个人情况和本场实际要求，避免重复。
+用自然、简洁的中文直接称呼“你”，说明选它相对其他比赛的理由。让每个理由包含个人情况和本场实际要求。首选的 gap 要给一项今天就能动手的微练习，写清数量和自测标准，不重复 reason。
 不要写百分比、网址、具体报名日期、Markdown 或别的赛事名称。source_ids 仅选本条比赛提供的官方资料编号，优先赛事通知或参赛须知。
 只输出 JSON 对象，格式如下：
 {"summary":"用两句话概括个人优势、短板和选择重点，不提赛事名称","ranking":[{"id":整数,"fit":"优先推荐或可以考虑或暂不优先",
 "reason":"结合具体条件解释为什么更适合或排在后面，约60字","strength":"你能用上的优势","gap":"需要补什么，给一个具体练习",
-"challenge":"最现实的难点","goal":"如何对应你的目标","skills":"比赛实际要求的能力，短语","teamFit":"你的队伍与规则是否匹配，限20字","hours":数字,"source_ids":[整数]}]}
-ranking 必须覆盖每个赛事编号且仅一次，fit 从高到低，最多第一项能用“优先推荐”。hours 大于0且不超过每周可用小时数。
+"challenge":"最现实的难点","goal":"如何对应你的目标","skills":"比赛实际要求的能力，短语","teamFit":"协作成本或分工建议，限20字","hours":数字,"source_ids":[整数]}]}
+ranking 必须覆盖每个赛事编号且仅一次，fit 从高到低，最多第一项能用“优先推荐”。即使暂不优先也要给出试练时间。每条 hours 必须是大于 0 且不超过每周可用小时数的数字。
 除 reason 外每项尽量控制在40字。官方资料不为空时选择1到2条，空时给空数组。"""
 
 def selection_options(path):
@@ -135,15 +135,15 @@ def model_event(e, profile):
             "official": [{"id": n, "name": s["name"]} for n, s in enumerate(e["official"], 1)]}
 
 
-def bad_response():
-    raise QAError(502, "推荐结果不完整，或与赛事资料不符。已保留你的填写内容，请重新分析。")
+def bad_response(reason="推荐结果不完整，或与赛事资料不符"):
+    raise QAError(502, reason + "。已保留你的填写内容，请重新分析。")
 
 
 def prose(item, key, limit=350):
     val = item.get(key)
     if (not isinstance(val, str) or not val.strip() or len(val) > limit
             or re.search(r"https?://|www\.|javascript:|立即报名|马上报名|现在就能报名|\d+\s*[%％]", val, re.I)):
-        bad_response()
+        bad_response("推荐说明有遗漏，或含有无法核实的表述")
     return val.strip()
 
 
@@ -164,17 +164,17 @@ def compare(events, profile, desktop):
             bad_response()
         tier = levels.index(item["fit"])
         if tier < previous or (ranking and tier == 0):
-            bad_response()
+            bad_response("推荐顺序和匹配程度不一致")
         previous = tier
         hours = item.get("hours")
         if type(hours) not in (int, float) or not 0 < hours <= profile["每周可用小时"] or not math.isfinite(hours):
-            bad_response()
+            bad_response("建议的练习时长与每周可用时间不符")
         ids = item.get("source_ids")
         official = e["official"]
         if (not isinstance(ids, list) or len(ids) > 2 or bool(ids) != bool(official)
                 or any(type(n) is not int or not 1 <= n <= len(official) for n in ids)
                 or len(set(ids)) != len(ids)):
-            bad_response()
+            bad_response("推荐引用的资料与这场比赛不符")
         facts = {key: e[key] for key in ("id", "name", "abbr", "edition", "format", "groups", "status", "closed", "cutoff", "benefits", "requirements")}
         advice = {k: prose(item, k) for k in ("reason", "strength", "gap", "challenge", "goal", "skills", "teamFit")}
         advice["teamFit"] = team_note(e, profile) or advice["teamFit"]
@@ -182,7 +182,22 @@ def compare(events, profile, desktop):
                         "sources": [official[n-1] for n in ids]})
     if remaining:
         bad_response()
-    return {"summary": prose(result, "summary", 500), "ranking": ranking}
+    summary = prose(result, "summary", 500)
+    # A model may endorse team-only events despite a solo-only preference.
+    if profile["组队情况"] == "只想个人参赛":
+        team_only = {e["id"] for e in events if "不能单人参赛" in team_note(e, profile)}
+        incompatible = [row for row in ranking if row["id"] in team_only]
+        if incompatible:
+            for row in incompatible:
+                row["fit"] = "暂不优先"
+                row["reason"] = "你只想个人参赛，这场比赛要求组队。可以先了解赛题，等愿意组队时再考虑。"
+            eligible = [row for row in ranking if row["id"] not in team_only]
+            if not eligible:
+                summary = "本组比赛都需要组队，目前没有符合个人参赛要求的比赛。"
+            elif ranking[0]["id"] in team_only:
+                summary = "你希望独立参赛，可以先了解" + eligible[0]["name"] + "。要求组队的比赛已放在最后。"
+            ranking = eligible + incompatible
+    return {"summary": summary, "ranking": ranking}
 
 
 def recommend(path, data, desktop=False):

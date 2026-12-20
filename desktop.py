@@ -40,7 +40,7 @@ def main():
         try:
             url = f"http://127.0.0.1:{service.server_port}/start/{service.launch_code}"
             webview.create_window(TITLE, url, width=1160, height=800, min_size=(760, 540),
-                                  background_color="#F8F7F1", text_select=True)
+                                  background_color="#FFFCF3", text_select=True)
             webview.start(gui="edgechromium", private_mode=True)
         finally:
             service.sync.stop.set()

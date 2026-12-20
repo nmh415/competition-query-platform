@@ -3,9 +3,8 @@
   "use strict";
   const path = location.pathname.replace(/\/$/, "") || "/";
   const event = path.match(/^\/events\/(\d+)$/);
-  const header = document.querySelector(".masthead");
+  const header = document.querySelector("header");
   const nav = header.querySelector("nav");
-  const logout = document.getElementById("logout");
   const link = (href, label) => {
     const a = document.createElement("a");
     a.href = href;
@@ -30,7 +29,6 @@
     if (href === (event || home ? "/" : path)) a.setAttribute("aria-current", "page");
     return a;
   }));
-  if (logout) nav.append(logout);
   const access = document.querySelector(".practice-access");
   if (access) {
     access.querySelector('a[href="/practice"]')?.remove();
@@ -44,19 +42,9 @@
     indicator = link("/settings#cloud-panel", "检查更新中…");
     indicator.id = "catalogue-status";
     indicator.setAttribute("aria-live", "polite");
-    document.querySelector(".directory-count").before(indicator);
+    document.querySelector(".directory-count").after(indicator);
     const search = document.querySelector("#query");
-    const hint = document.createElement("kbd");
-    hint.textContent = "Ctrl + K";
-    document.querySelector('label[for="query"]').append(hint);
     search.setAttribute("aria-keyshortcuts", "Control+k");
-    window.addEventListener("keydown", event => {
-      if (event.ctrlKey && !event.altKey && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        search.focus();
-        search.select();
-      }
-    });
   }
   if (version || check) {
     let timer;
@@ -106,12 +94,13 @@
         }
         if (version && data.version > Number(version.content)) {
           const query = document.getElementById("query");
-          if (!query || (query.value === query.defaultValue && document.activeElement !== query)) return location.reload();
+          const filtered = document.querySelector(".filter select")?.value;
+          if (!filtered && query.value === query.defaultValue && document.activeElement !== query) return location.reload();
           if (!document.querySelector("#sync-notice")) {
-            const notice = link(location.href,"赛事已更新，保留关键词刷新 →");
+            const notice = link(location.href,"有新版资料，保留关键词并刷新 →");
             notice.onclick = e => { e.preventDefault(); query.form.requestSubmit(); };
             notice.id = "sync-notice";
-            document.querySelector(".lookup").after(notice);
+            document.querySelector(".hero").after(notice);
           }
         }
         if (phase !== "local") timer = setTimeout(refresh,phase === "busy" ? 600 : 60000);
@@ -171,6 +160,8 @@
           sessionStorage.setItem("trial-balance", JSON.stringify(data));
         }
         if (data.message) return show(data.message + " 去设置", "体验暂停", true);
+        if (path === "/practice" && data.remaining === 1 && !new URLSearchParams(location.search).has("id"))
+          return show("今天还剩 1 次。出题和评价各需 1 次，可先订正已有题目。", "余 1 次", true);
         show("共享体验 · 云端转发 · 今日余 " + data.remaining + " 次", "余 " + data.remaining + " 次", data.remaining <= 1);
       } catch {
         if (current === generation) show("查看 AI 服务设置", "");
@@ -193,7 +184,7 @@
       "无需填密钥，选一场比赛试试 AI 问答，或按自己的兴趣智能选赛。";
     strip.classList.add("first-steps");
     strip.setAttribute("aria-label", "使用指南");
-    strip.replaceChildren(title, copy, ready ? link("/plans", "制订计划 →") : link("/settings#ai-key", "查看体验额度 →"));
+    strip.replaceChildren(title, copy, ready ? link("/plans?new=1", "制订计划 →") : link("/settings#ai-key", "查看体验额度 →"));
     strip.hidden = false;
   }
 
@@ -219,6 +210,11 @@
       copy.append(title, next);
       const progress = document.createElement("span");
       progress.textContent = active.total ? "已完成 " + active.done + " / " + active.total + " 项" : "待添加任务";
+      const meter = document.createElement("progress");
+      meter.max = active.total || 1;
+      meter.value = active.done;
+      meter.setAttribute("aria-label", "备赛进度");
+      if (active.total) progress.append(meter);
       strip.replaceChildren(copy, progress, link("/plans?id=" + active.id, "继续备赛 →"));
       strip.hidden = false;
     } catch {
@@ -232,7 +228,7 @@
     strip.id = "resume";
     strip.hidden = true;
     strip.setAttribute("aria-label", "继续备赛");
-    document.querySelector(".lookup").after(strip);
+    document.querySelector(".hero").after(strip);
     window.addEventListener("pageshow", resume);
   }
 })();
