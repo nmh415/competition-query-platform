@@ -166,9 +166,19 @@ class DesktopTests(unittest.TestCase):
             self.assertNotIn("admin."+ext, assets)
         setup = (root/"setup.iss").read_text(encoding="utf-8")
         self.assertIn("AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}",setup)
-        self.assertIn("AppVersion=2.2.0.1",setup)
-        self.assertIn("ContestAssistant-2.2-beta1-Setup-x64",setup)
-        self.assertIn("第十二轮预览",(root/"settings.html").read_text(encoding="utf-8"))
+        self.assertIn("AppVersion=3.0.0.1",setup)
+        self.assertIn("ContestAssistant-3.0-rc1-Setup-x64",setup)
+        self.assertIn("3.0 RC1",(root/"settings.html").read_text(encoding="utf-8"))
+
+    def test_candidate_metadata(self):
+        root = Path(__file__).parent
+        build = (root / "build.ps1").read_text(encoding="utf-8")
+        version = (root / "version_info.txt").read_text(encoding="utf-8")
+        self.assertIn("ContestAssistant-3.0-rc1-Setup-x64.exe", build)
+        self.assertIn("--version-file version_info.txt", build)
+        self.assertIn("3.0 RC1", version)
+        self.assertIn("filevers=(3,0,0,1)", version)
+        self.assertIn("3.0 RC1", (root / "setup.iss").read_text(encoding="utf-8"))
 
     def test_clean_install(self):
         with closing(sqlite3.connect(self.db)) as db:

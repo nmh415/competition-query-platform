@@ -15,7 +15,7 @@ $assets = "style.css","ask.js","home.html","detail.html",
           "selection.html","selection.js","selection.css","compass.svg",
           "settings.html","settings.js","cmc.json","demand-surface.png","app.png"
 $extra = foreach ($file in $assets) { "--add-data"; "$file;." }
-& $Python -m PyInstaller --name ContestAssistant --icon app.ico --windowed --onedir --noconfirm --clean --noupx --log-level WARN --specpath . --hidden-import webview.platforms.edgechromium @extra desktop.py
+& $Python -m PyInstaller --name ContestAssistant --icon app.ico --version-file version_info.txt --windowed --onedir --noconfirm --clean --noupx --log-level WARN --specpath . --hidden-import webview.platforms.edgechromium @extra desktop.py
 if ($LASTEXITCODE -ne 0) {throw "PyInstaller failed"}
 foreach ($file in $assets) {
     $copy = Join-Path $PSScriptRoot "dist\ContestAssistant\_internal\$file"
@@ -41,4 +41,4 @@ if (!(Test-Path -LiteralPath $lang)){
 if ((Get-FileHash -LiteralPath $lang).Hash -ne "BF0751FA176569C6FAA2F6E17ED2734617BEF325D5CC06EAE030FDD0258EE778") {throw "Review the changed Chinese installer language file before use"}
 & $ISCC "/DResources=$((Resolve-Path -LiteralPath $Resources).Path)" /Qp setup.iss
 if ($LASTEXITCODE) {throw "Inno Setup failed"}
-Get-FileHash -LiteralPath "dist\ContestAssistant-2.2-beta1-Setup-x64.exe"
+Get-FileHash -LiteralPath "dist\ContestAssistant-3.0-rc1-Setup-x64.exe"

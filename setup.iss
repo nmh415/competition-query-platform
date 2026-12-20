@@ -2,12 +2,14 @@
 [Setup]
 AppId={{4110A7FC-282B-4824-834F-0DD96F3C802D}
 AppName={#Title}
-AppVersion=2.2.0.1
-VersionInfoVersion=2.2.0.1
-VersionInfoDescription={#Title} 2.2 测试版 1
-AppVerName={#Title} 2.2 测试版 1
+AppVersion=3.0.0.1
+VersionInfoVersion=3.0.0.1
+VersionInfoDescription={#Title} 3.0 RC1 候选版
+AppVerName={#Title} 3.0 RC1 候选版
 DefaultDirName={localappdata}\Programs\ContestAssistant
 PrivilegesRequired=lowest
+Uninstallable=not IsVerificationCopy
+CreateUninstallRegKey=not IsVerificationCopy
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -18,7 +20,7 @@ WizardStyle=modern
 SetupIconFile=app.ico
 UninstallDisplayIcon={app}\ContestAssistant.exe
 OutputDir=dist
-OutputBaseFilename=ContestAssistant-2.2-beta1-Setup-x64
+OutputBaseFilename=ContestAssistant-3.0-rc1-Setup-x64
 Compression=lzma2/fast
 SolidCompression=yes
 CloseApplications=yes
@@ -32,19 +34,28 @@ Source: "dist\ContestAssistant\*"; DestDir: "{app}"; Flags: recursesubdirs ignor
 Source: "{#Resources}\WebView2Setup.exe"; Flags: dontcopy
 
 [InstallDelete]
+; The 3.0 desktop catalogue uses home.html instead of the old index.
+Type: files; Name: "{app}\_internal\index.html"
 ; These packaged UI files belong to the retired 2.0 local editor.
 Type: files; Name: "{app}\_internal\admin.html"
 Type: files; Name: "{app}\_internal\admin.js"
 Type: files; Name: "{app}\_internal\admin.css"
 
 [Icons]
-Name: "{userdesktop}\{#Title}"; Filename: "{app}\ContestAssistant.exe"
-Name: "{userprograms}\{#Title}"; Filename: "{app}\ContestAssistant.exe"
+Name: "{userdesktop}\{#Title}"; Filename: "{app}\ContestAssistant.exe"; Check: not IsVerificationCopy
+Name: "{userprograms}\{#Title}"; Filename: "{app}\ContestAssistant.exe"; Check: not IsVerificationCopy
 
 [Run]
 Filename: "{app}\ContestAssistant.exe"; Description: "启动{#Title}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+// Silent QA installs can verify the actual package in an isolated staging directory.
+// Ordinary installations keep their existing AppId, shortcuts and uninstall entry.
+function IsVerificationCopy: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:VerifyCopy|0}') = '1');
+end;
+
 function HasRuntime: Boolean;
 var
   Version: String;
